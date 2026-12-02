@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal Veterinaria · Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínico, sereno y claro — una herramienta que se entiende sin leer
+   IDEA: el mostrador de un laboratorio bien ordenado: luz blanca, bandejas por departamento, etiquetas legibles
+   PICTURE: la propia interfaz: tres acciones grandes en el inicio, selector de especie con iconos, selección de pruebas en tres columnas
+   COLOUR and TYPE: fondo gris muy claro, tarjetas blancas, turquesa clínico como único color de acción (referente Uranolab), coral solo para urgente · Figtree
+   LAYOUT: menú lateral siempre visible (escritorio), cabecera con buscador, cuenta y soporte; en móvil 3 iconos y barra inferior fija */
+:root{color-scheme:light;
+--bg:#f5f7f9;--ink:#1c2b36;--mute:#5f6f7c;--line:#e3e8ec;--soft:#eef2f5;--card:#ffffff;
+--pri:#0b7a8a;--pri-d:#08606d;--pri2:#e4f4f6;--on:#ffffff;
+--acc:#d9473b;--acc2:#fdeeec;--ok:#1d7a4f;--ok2:#e5f4ec;--warn:#985c00;--warn2:#fdf3e1;--blue:#2f5fb3;--blue2:#e9effa;
+--sh:0 1px 2px rgb(28 43 54/.05),0 4px 16px rgb(28 43 54/.06);--side:248px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 60%,transparent);outline-offset:2px}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3.2vw,34px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:700}h3{font-size:17px;font-weight:700}
+p{margin:.3em 0}.mute{color:var(--mute)}.sm{font-size:14px}.xs{font-size:13px}
+a{color:var(--pri)}
+mark{background:#fff1a8;color:inherit;border-radius:3px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.soft{background:var(--soft);border-radius:12px;padding:14px 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.p{background:var(--pri);border-color:var(--pri);color:var(--on);border-radius:99px;padding:0 22px}
+.btn.p:hover{background:var(--pri-d);color:var(--on)}
+.btn.a{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.g{border-color:transparent;background:transparent}
+.btn.s{min-height:38px;padding:0 12px;font-size:14px}
+.btn.i{width:40px;padding:0;min-height:40px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--soft);color:var(--mute)}
+.c-ok{background:var(--ok2);color:var(--ok)}.c-w{background:var(--warn2);color:var(--warn)}.c-a{background:var(--acc2);color:var(--acc)}.c-p{background:var(--blue2);color:var(--blue)}
+.st-d{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap}
+.st-d::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+label.f{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.req::after{content:" *";color:var(--acc)}
+.opt{font-weight:500;color:var(--mute)}
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],input[type=number],input[type=tel],select,textarea{width:100%;min-height:46px;padding:10px 14px;border:1px solid #d3dbe1;border-radius:10px;background:var(--card);font-size:16px}
+input:focus,select:focus,textarea:focus{border-color:var(--pri);outline:3px solid var(--pri2);outline-offset:0}
+textarea{min-height:84px;resize:vertical}
+.fld.err input,.fld.err select,.fld.err textarea,.fld.err .radio label,.fld.err .species button{border-color:var(--acc)}
+.fld.err .emsg{display:block}
+.emsg{display:none;color:var(--acc);font-size:13px;margin-top:4px}
+.fg{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;min-height:40px;padding:0 16px;border-radius:9px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.radio{display:flex;gap:8px;flex-wrap:wrap}
+.radio label{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border:1px solid #d3dbe1;border-radius:10px;cursor:pointer;font-size:15px;background:var(--card)}
+.radio input{accent-color:var(--pri);width:18px;height:18px}
+.radio label:has(input:checked){border-color:var(--pri);background:var(--pri2);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 10px;border-bottom:1px solid var(--line)}
+td{padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:#fafbfc}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+/* layout */
+.app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow:auto;background:var(--card);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:var(--ink);border:0;background:none;padding:4px 6px 16px;text-align:left}
+.logo .m{width:36px;height:36px;border-radius:10px;background:var(--pri);color:var(--on);display:grid;place-items:center;font-weight:800;flex:none}
+.logo small{display:block;font-weight:500;color:var(--mute);font-size:12px;line-height:1.2}
+.nav{display:flex;align-items:center;gap:12px;border:0;background:none;width:100%;text-align:left;min-height:44px;padding:0 12px;border-radius:10px;font-weight:600;color:#3b4b57;font-size:15px}
+.nav:hover{background:var(--soft)}
+.nav.on{background:var(--pri2);color:var(--pri)}
+.nav.new{background:var(--pri);color:var(--on);margin:4px 0 10px;border-radius:99px;justify-content:center}
+.nav.new:hover{background:var(--pri-d)}
+.side .sep{height:1px;background:var(--line);margin:10px 6px}
+.side .ctc{margin-top:auto;background:var(--soft);border-radius:12px;padding:12px;font-size:14px}
+.side .ctc b{font-variant-numeric:tabular-nums;font-size:16px}
+.main{min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px)}
+.top .in{display:flex;align-items:center;gap:10px;padding:12px clamp(16px,3vw,36px)}
+.top .logo{display:none;padding:0}
+.sbox{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--mute);text-align:left}
+.sbox:hover{border-color:var(--pri)}
+.cats{display:flex;gap:8px;margin-left:auto}
+.cat{position:relative}
+.cat>button{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px 0 6px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.cat>button .b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:var(--soft)}
+.cat .dd{position:absolute;right:0;top:calc(100% + 8px);width:290px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgb(28 43 54/.14);padding:8px;display:none;z-index:40}
+.cat.open .dd{display:block}
+.dd button{display:flex;width:100%;align-items:center;gap:12px;border:0;background:none;text-align:left;padding:10px;border-radius:10px;min-height:44px;font-size:15px}
+.dd button:hover{background:var(--soft)}
+.dd button .ic{color:var(--pri)}
+.dd .h{font-size:12px;color:var(--mute);padding:6px 10px;font-weight:600}
+.cat-g{display:none}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:8px clamp(16px,3vw,36px) 120px}
+.bot{display:none}
+@media(max-width:1023px){.app{grid-template-columns:1fr}.side{display:none}.top .logo{display:flex}.sbox{display:none}.cat-g{display:block}
+.bot{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.bot button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--mute);font-size:12px;font-weight:600;min-height:52px;border-radius:12px}
+.bot button.on{color:var(--pri)}}
+@media(max-width:640px){.cat>button span.t{display:none}.cat>button{padding:0 5px}.logo small{display:none}.cat .dd{position:fixed;left:12px;right:12px;width:auto;top:68px}}
+.fab{position:fixed;right:22px;bottom:22px;z-index:31;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 20px 0 14px;border-radius:99px;border:0;background:var(--ink);color:#fff;box-shadow:0 10px 30px rgb(28 43 54/.25);font-weight:600}
+.fab .ic{width:24px;height:24px}
+@media(max-width:1023px){.fab{bottom:84px;right:14px;padding:0 14px}.fab span{display:none}}
+/* announcement */
+.ann{display:flex;gap:12px;align-items:center;background:var(--acc2);border-radius:12px;padding:10px 14px;margin-bottom:22px;font-size:15px}
+.ann .dot{width:9px;height:9px;border-radius:50%;background:var(--acc);flex:none}
+/* home */
+.hi{margin:6px 0 18px}
+.big{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;margin-bottom:22px}
+@media(max-width:820px){.big{grid-template-columns:1fr}}
+.tile{display:flex;align-items:center;gap:16px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:22px;min-height:128px;transition:border-color .15s,box-shadow .15s}
+.tile:hover{box-shadow:var(--sh);border-color:var(--pri)}
+.tile.prim{background:var(--pri);color:var(--on);border-color:var(--pri)}
+.tile.prim:hover{background:var(--pri-d)}
+.tile .ib{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--pri2);color:var(--pri);flex:none}
+.tile.prim .ib{background:rgb(255 255 255/.18);color:var(--on)}
+.tile .ib .ic{width:28px;height:28px}
+.tile h3{font-size:20px}
+.tile p{font-size:14px;color:var(--mute);margin-top:4px}
+.tile.prim p{color:rgb(255 255 255/.85)}
+.home2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px}
+@media(max-width:900px){.home2{grid-template-columns:1fr}}
+.todo{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.todo:last-child{border-bottom:0}
+.todo .ib{width:38px;height:38px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--pri);flex:none}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.links button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;color:#3b4b57}
+.links button:hover{border-color:var(--pri);color:var(--pri)}
+.links button .ic{width:18px;height:18px;color:var(--pri)}
+.mctc{display:none}
+.mob{display:none}
+@media(max-width:640px){.mob{display:inline}.desk{display:none}.tl .infob{display:none}.strip .btn span{display:none}}
+@media(max-width:1023px){.mctc{display:block;margin-top:16px}}
+.tel{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--soft)}
+.tel b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* stepper */
+.steps{display:flex;gap:6px;margin:18px 0 24px;align-items:center}
+.steps button{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;font-size:14px;font-weight:600;color:var(--mute);min-height:44px;flex:none}
+.steps button i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;border:2px solid #cdd6dc;background:var(--card);font-size:14px;flex:none}
+.steps button.done i{background:var(--pri);border-color:var(--pri);color:#fff}
+.steps button.cur{color:var(--ink)}.steps button.cur i{border-color:var(--pri);color:var(--pri)}
+.steps .ln{flex:1;height:2px;background:#d8e0e5;min-width:12px}
+.steps .ln.done{background:var(--pri)}
+@media(max-width:860px){.steps button span{display:none}.steps button.cur span{display:inline}}
+.navf{position:sticky;bottom:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px;margin-top:22px;box-shadow:0 8px 30px rgb(28 43 54/.12);z-index:5}
+@media(min-width:1024px){.navf{margin-right:250px}}
+@media(max-width:1023px){.navf{bottom:76px;margin-right:62px}}
+.layout2{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+@media(max-width:1100px){.layout2{grid-template-columns:1fr}}
+.sticky{position:sticky;top:84px}
+.ac{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);text-align:left;width:100%;min-height:68px}
+.ac:hover{border-color:var(--pri)}
+.ac.on{border-color:var(--pri);background:var(--pri2);box-shadow:0 0 0 1px var(--pri)}
+.av{width:46px;height:46px;border-radius:12px;background:var(--pri2);display:grid;place-items:center;flex:none;overflow:hidden;color:var(--pri);font-weight:700}
+.av img{width:100%;height:100%;object-fit:cover}
+.av .ic{width:26px;height:26px}
+.strip{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.species{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.species{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.species button{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid #d3dbe1;border-radius:12px;background:var(--card);padding:12px 4px;font-size:14px;font-weight:600;color:#3b4b57}
+.species button .ic{width:34px;height:34px;stroke-width:1.5;color:var(--pri)}
+.species button.on{border-color:var(--pri);background:var(--pri2);box-shadow:0 0 0 1px var(--pri)}
+.sect{font-size:13px;font-weight:700;color:var(--mute);margin:20px 0 10px}
+/* test picker: 3 columnas como el referente */
+.picker{display:grid;grid-template-columns:200px minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media(max-width:1180px){.picker{grid-template-columns:180px minmax(0,1fr)}.picker .bagc{grid-column:1/-1}}
+@media(max-width:760px){.picker{grid-template-columns:1fr}}
+.grps{display:flex;flex-direction:column;gap:2px}
+.grps button{gap:8px;border:0;background:none;text-align:left;min-height:40px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:600;color:#3b4b57;display:flex;justify-content:space-between;align-items:center}
+.grps button.on{background:var(--pri2);color:var(--pri)}
+.grps button:hover{background:var(--soft)}
+@media(max-width:760px){.grps{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}.grps button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px}}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.tl li .nm{flex:1}
+.tl .pr{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.addb{width:44px;height:44px;border-radius:50%;border:1px solid var(--pri);background:var(--card);color:var(--pri);display:grid;place-items:center;flex:none}
+.addb.on{background:var(--pri);color:#fff}
+.bag ul{list-style:none;margin:0;padding:0}
+.bag li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bagc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bagc .bh{background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.bagc .bb{padding:4px 16px 16px}
+.tot{display:flex;justify-content:space-between;padding:3px 0;font-variant-numeric:tabular-nums;font-size:15px}
+.tot.b{font-weight:800;font-size:19px;border-top:1px solid var(--ink);margin-top:6px;padding-top:10px}
+.form-ap{border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px;background:var(--card)}
+.form-ap h3{display:flex;align-items:center;gap:10px}
+details.more summary{list-style:none;cursor:pointer;color:var(--pri);font-weight:600;min-height:40px;display:flex;align-items:center;gap:6px;margin-top:10px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"+";font-size:20px;line-height:1}
+details.more[open] summary::before{content:"−"}
+.limit{display:flex;gap:10px;flex-wrap:wrap}
+.limit div{flex:1;min-width:150px;background:var(--warn2);border-radius:12px;padding:10px 14px}
+.limit b{display:block;font-size:22px;font-variant-numeric:tabular-nums;color:var(--warn)}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.days button{flex:none;scroll-snap-align:start;width:74px;min-height:74px;border:1px solid #d3dbe1;border-radius:12px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:var(--mute)}
+.days button b{font-size:22px;color:var(--ink)}
+.days button.on{border-color:var(--pri);background:var(--pri);color:#fff}.days button.on b{color:#fff}
+.slots{display:flex;gap:8px;flex-wrap:wrap}
+.slots button{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid #d3dbe1;background:var(--card);font-weight:600;font-variant-numeric:tabular-nums}
+.slots button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.slots button[disabled]{opacity:.35;text-decoration:line-through}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.opts label{display:flex;gap:12px;align-items:flex-start;border:1px solid #d3dbe1;border-radius:12px;padding:14px;cursor:pointer;background:var(--card)}
+.opts label:has(input:checked){border-color:var(--pri);background:var(--pri2)}
+.opts input{accent-color:var(--pri);width:18px;height:18px;margin-top:3px;flex:none}
+.opts small{display:block;color:var(--mute);font-size:13px}
+/* albaran */
+.alb{background:#fff;color:#111;border-radius:6px;padding:28px;box-shadow:var(--sh);border:1px solid #ddd;max-width:720px;margin:0 auto;font-size:14px}
+.alb .hd{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap}
+.alb .num{font-size:28px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.alb table td,.alb table th{border-color:#ddd;color:#111;padding:7px 4px}
+.bars{height:56px;width:240px;max-width:100%}
+/* results */
+.ftabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.ftabs button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;color:#3b4b57}
+.ftabs button b{background:var(--soft);border-radius:99px;padding:0 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.ftabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}.ftabs button.on b{background:rgb(255 255 255/.18)}
+.act{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.menu{position:relative}
+.menu summary{list-style:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;cursor:pointer;background:var(--card)}
+.menu summary::-webkit-details-marker{display:none}
+.menu .mm{position:absolute;right:0;top:44px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgb(28 43 54/.16);padding:6px;width:250px;text-align:left}
+.menu .mm button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;min-height:42px;padding:0 10px;border-radius:8px;font-size:15px;text-align:left}
+.menu .mm button:hover{background:var(--soft)}
+.menu .mm button .ic{color:var(--pri)}
+/* modal */
+.ov{position:fixed;inset:0;z-index:50;background:rgb(28 43 54/.35);display:none;align-items:flex-start;justify-content:center;padding:6vh 14px;overflow:auto}
+.ov.show{display:flex}
+.mod{background:var(--card);border-radius:18px;width:min(620px,100%);padding:26px;box-shadow:0 30px 80px rgb(0 0 0/.2);position:relative}
+.mod.w{width:min(880px,100%)}
+.mod .x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center}
+.ok-ic{width:60px;height:60px;border-radius:50%;background:var(--ok2);color:var(--ok);display:grid;place-items:center;margin-bottom:12px}
+.ok-ic .ic{width:32px;height:32px;stroke-width:2.4}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);z-index:60;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;max-width:min(560px,92vw);opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:1023px){.toast{bottom:150px}}
+/* chat */
+.chat{position:fixed;right:22px;bottom:88px;z-index:40;width:min(380px,calc(100vw - 24px));height:min(540px,calc(100vh - 180px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 60px rgb(28 43 54/.22);display:none;flex-direction:column;overflow:hidden}
+.chat.show{display:flex}
+.chat .ch{background:var(--pri);color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center}
+.chat .ch button{margin-left:auto;background:none;border:0;color:inherit;width:40px;height:40px}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.msg{max-width:85%;padding:10px 12px;border-radius:14px;font-size:15px;background:var(--card);border:1px solid var(--line)}
+.msg.me{align-self:flex-end;background:var(--pri);color:#fff;border-color:var(--pri)}
+.chat form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.sug{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--bg)}
+.sug button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 10px;font-size:13px}
+@media(max-width:1023px){.chat{right:12px;bottom:148px}}
+/* tabs */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:16px 0 20px}
+.tabs button{flex:none;border:0;background:none;padding:12px 14px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;min-height:46px}
+.tabs button.on{color:var(--pri);border-color:var(--pri)}
+.note{margin-top:32px;border:1px dashed #c4d0d8;border-radius:12px;padding:10px 16px;font-size:14px;background:transparent}
+.note summary{cursor:pointer;font-weight:600;color:var(--mute);min-height:28px}
+.note ul{margin:8px 0 0;padding-left:18px}
+.note .q{color:var(--acc)}
+.legal{font-size:13px;color:var(--mute);background:var(--soft);border-radius:12px;padding:12px 14px}
+.legal ul{margin:4px 0 0;padding-left:18px}
+.qty{display:inline-flex;align-items:center;border:1px solid #d3dbe1;border-radius:99px;background:var(--card)}
+.qty button{width:40px;height:40px;border:0;background:none;font-size:18px;color:var(--pri)}
+.qty span{min-width:26px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.meter{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:var(--pri);border-radius:99px}
+details.faq{border-bottom:1px solid var(--line);padding:4px 0}
+details.faq summary{min-height:46px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.pic{display:grid;place-items:center;border:2px dashed #cdd6dc;border-radius:14px;min-height:150px;text-align:center;padding:12px;cursor:pointer;color:var(--mute);background:var(--bg)}
+.pic img{max-height:160px;border-radius:10px}
+.lock{background:var(--warn2);border-radius:12px;padding:12px 16px;margin-bottom:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.proto{font-size:12px;color:var(--mute);text-align:center;padding:5px;background:#e9eef1}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+/* login */
+.login{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;background:var(--card)}
+@media(max-width:860px){.login{grid-template-columns:1fr}.login .lside{display:none}}
+.login .lside{background:var(--pri2);padding:48px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.login .lside svg.art{position:absolute;right:-40px;bottom:-30px;width:480px;color:var(--pri)}
+.login .fm{padding:clamp(24px,6vw,72px);display:flex;flex-direction:column;justify-content:center;max-width:540px;width:100%;margin:0 auto}
+.pw{position:relative}.pw button{position:absolute;right:4px;top:5px;height:36px;border:0;background:none;color:var(--pri);font-size:14px;font-weight:600;padding:0 10px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--pri);margin-top:2px;flex:none}
+@media(max-width:640px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.n{text-align:start}.act{justify-content:flex-start}.menu .mm{left:0;right:auto}}
+@media print{.side,.top,.bot,.fab,.navf,.chat,.proto,.note,.noprint{display:none!important}.app{display:block}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="app"></div>
+<div class="ov" id="ov"><div class="mod" id="mod"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+/* ================== DATOS DE EJEMPLO ================== */
+const CLINIC={name:'Clínica Veterinaria Montjuïc',city:'Barcelona',dto:10,canarias:false};
+const TESTS=[
+['H001','Hemograma completo','Hematología','EDTA · 1 ml',1,14.5,''],
+['H004','Reticulocitos','Hematología','EDTA · 0,5 ml',1,9.8,''],
+['C010','Perfil bioquímico básico','Bioquímica básica','Suero · 1 ml',1,22,''],
+['C015','Perfil renal (urea, creatinina, SDMA)','Bioquímica básica','Suero · 1 ml',1,34,''],
+['C020','Perfil hepático','Bioquímica básica','Suero · 1 ml',1,26,''],
+['C031','Fructosamina','Bioquímica básica','Suero · 0,5 ml',2,18.5,''],
+['E040','T4 total','Endocrinología','Suero · 0,5 ml',2,19,''],
+['E042','Cortisol basal','Endocrinología','Suero · 0,5 ml',2,21,''],
+['K050','Tiempos de coagulación (TP / TTPA)','Coagulación','Citrato · 1 ml',1,24,''],
+['P060','PCR Leishmania','PCR','EDTA · 1 ml',4,38,''],
+['P062','Panel respiratorio felino (PCR)','PCR','Hisopo seco',5,72,''],
+['I070','Serología Leishmania (IFI)','Inmunología','Suero · 1 ml',3,28,''],
+['A080','Biopsia · anatomía patológica','Anatomía patológica','Formol 10 % · bote',5,65,'ap'],
+['A082','Biopsia endoscópica','Anatomía patológica','Formol 10 % · casete',7,78,'ap'],
+['Y090','Citología general','Citología','Portas · 2–4',3,32,'cito'],
+['Y092','Citología de médula ósea','Citología','Portas + EDTA',4,58,'mo'],
+['M100','Cultivo y antibiograma','Microbiología','Hisopo Amies',4,36,'micro'],
+['M104','Urocultivo','Microbiología','Orina estéril · 5 ml',3,29,'micro'],
+['U110','Urianálisis completo','Orina','Orina · 5 ml',1,16,''],
+['G120','Genética · MDR1','Genética','EDTA o hisopo bucal',10,45,''],
+['X130','Panel de alergia ambiental','Alergia','Suero · 2 ml',7,95,''],
+['T140','Fenobarbital','Toxicología','Suero · 1 ml',2,23,'']
+].map(([code,name,group,cont,days,price,kind])=>({code,name,group,cont,days,price,kind}));
+const GROUPS=[...new Set(TESTS.map(t=>t.group))];
+const ANIMALS=[
+{id:1,nombre:'Luna',especie:'Perro',raza:'Labrador',sexo:'Hembra',castrado:'Sí',edad:'7 años',peso:'28 kg',prop:'Marta Puig',tel:'600 111 222'},
+{id:2,nombre:'Simba',especie:'Gato',raza:'Europeo común',sexo:'Macho',castrado:'Sí',edad:'4 años',peso:'5,2 kg',prop:'Jordi Vidal',tel:'600 333 444'},
+{id:3,nombre:'Coco',especie:'Perro',raza:'Bulldog francés',sexo:'Macho',castrado:'No',edad:'2 años',peso:'12 kg',prop:'Anna Ferrer',tel:'600 555 666'},
+{id:4,nombre:'Nala',especie:'Gato',raza:'Maine Coon',sexo:'Hembra',castrado:'Sí',edad:'9 años',peso:'6,8 kg',prop:'Laura Gómez',tel:'600 777 888'},
+{id:5,nombre:'Rocky',especie:'Perro',raza:'Mestizo',sexo:'Macho',castrado:'Desconocido',edad:'11 años',peso:'19 kg',prop:'Pere Soler',tel:'600 999 000'},
+{id:6,nombre:'Kiwi',especie:'Conejo',raza:'Belier',sexo:'Hembra',castrado:'No',edad:'3 años',peso:'2,1 kg',prop:'Núria Roca',tel:'611 222 333'}];
+let seq=431;
+const P=(n,date,aid,tests,st,urg)=>({num:'VP-2612-0'+n,date,aid,tests,st,urg:!!urg,flag:''});
+const PET=[
+P(430,'02/12/2026',1,['H001','C010'],'pend'),
+P(429,'01/12/2026',4,['C015','E040'],'curso'),
+P(428,'01/12/2026',2,['P062'],'curso',1),
+P(427,'30/11/2026',3,['Y090'],'fin'),
+P(426,'29/11/2026',5,['A080'],'curso'),
+P(425,'28/11/2026',1,['K050'],'fin'),
+P(424,'27/11/2026',6,['H001','U110'],'fin'),
+P(423,'27/11/2026',4,['C031'],'canc'),
+P(422,'26/11/2026',2,['M104','U110'],'fin'),
+P(421,'25/11/2026',3,['G120'],'fin'),
+P(420,'24/11/2026',5,['I070','P060'],'fin'),
+P(419,'21/11/2026',1,['C020'],'fin')];
+const ST={pend:['Pendiente de recepción','c-w','var(--warn)'],curso:['En curso','c-p','var(--blue)'],fin:['Finalizada','c-ok','var(--ok)'],canc:['Cancelada','','#8a97a2']};
+const SPI={Perro:'dog',Gato:'cat',Conejo:'rabbit','Hurón':'paw',Ave:'bird','Exótico':'turtle'};
+const RECOG=[{id:1,date:'02/12/2026',hora:'10:30',tipo:'Recogida Echevarne en clínica',st:'Solicitada',pets:['VP-2612-0430'],urg:false},
+{id:2,date:'01/12/2026',hora:'11:00',tipo:'Recogida Echevarne en clínica',st:'Recogida',pets:['VP-2612-0429','VP-2612-0428'],urg:true},
+{id:3,date:'27/11/2026',hora:'—',tipo:'Entrega en delegación',st:'Entregada',pets:['VP-2612-0424','VP-2612-0423'],urg:false}];
+const MAT={'Hematología y bioquímica':[['Tubo EDTA 1 ml (50 u.)',1],['Tubo suero con gel 2 ml (50 u.)',1],['Tubo citrato 1 ml (25 u.)',1]],
+'Anatomía patológica y citología':[['Bote formol 10 % · 60 ml (20 u.)',1],['Casetes de biopsia (25 u.)',1],['Portaobjetos + porta-portas (50 u.)',0]],
+'Microbiología':[['Hisopo con medio Amies (25 u.)',1],['Bote orina estéril (25 u.)',1]],
+'Envío de muestras':[['Sobres de envío Echevarne (50 u.)',1],['Bolsas biológicas (50 u.)',1],['Neveritas isotérmicas (5 u.)',1]]};
+const ORDERS=[['MAT-1188','14/11/2026','Entregado','Tubo EDTA ×2, Sobres ×1'],['MAT-1102','16/10/2026','Entregado','Formol ×1, Hisopos ×1, Bolsas ×2']];
+const TECH=[['Dra. Elena Ruiz','Hematología y bioquímica'],['Dr. Marc Serra','Anatomía patológica y citología'],['Dra. Carla Bosch','Microbiología y PCR']];
+const FAQS=['Guía de toma de muestras','Hematología','Coagulación','Bioquímica','Toxicología','Inmunología','PCR','Genética','Microbiología','Alergia','Biopsias','Citología','Industria veterinaria'];
+const INVOICES=['Noviembre 2026|1.012,40','Octubre 2026|948,10','Septiembre 2026|876,35','Agosto 2026|702,90','Julio 2026|811,25','Junio 2026|905,60','Mayo 2026|889,00','Abril 2026|840,15','Marzo 2026|931,70','Febrero 2026|962,55','Enero 2026|962,00'];
+const NEWS=[['urg','Cambio de horario de recogidas el 8 de diciembre (festivo): la última recogida será a las 12:00.','02/12/2026'],
+['','Nuevo panel respiratorio felino por PCR disponible en el catálogo, con resultados en 5 días laborables.','25/11/2026'],
+['','Recordatorio: las peticiones de AP ya pueden rellenar la hoja de biopsia directamente en el portal.','18/11/2026']];
+
+/* ================== ESTADO ================== */
+const S={logged:false,limited:false,reg:false,showPw:false,step:1,mode:'exist',aq:'',sel:null,na:{},photo:'',bag:[],urg:{},forms:{},smode:'nombre',q:'',grp:'Todas',prices:true,dates:false,
+rc:{choice:'',urgAdd:false,tipo:'Recogida Echevarne en clínica',day:0,slot:'',asked:false},num:'',created:false,
+fil:'all',srch:{q:'',d1:'',d2:''},cart:{},tab:'alta',rtab:'sol',chat:false,chatCtx:'',msgs:[]};
+const D=()=>({step:1,mode:'exist',aq:'',sel:null,na:{},photo:'',bag:[],urg:{},forms:{},smode:'nombre',q:'',grp:'Todas',rc:{choice:'',urgAdd:false,tipo:'Recogida Echevarne en clínica',day:0,slot:'',asked:false},num:'',created:false});
+
+/* ================== UTILIDADES ================== */
+const $=s=>document.querySelector(s);
+const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+const T=c=>TESTS.find(t=>t.code===c);
+const A=id=>ANIMALS.find(a=>a.id===id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC={home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',plus:'<path d="M12 5v14M5 12h14"/>',truck:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/>',res:'<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4A1.5 1.5 0 0 0 19 19l-5-10V3"/><path d="M7.5 15h9"/>',
+box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',check:'<path d="m5 12 5 5 9-10"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',up:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+paw:'<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="9" r="2"/><path d="M8 17a4 4 0 0 1 8 0c0 2-2 3-4 3s-4-1-4-3z"/>',euro:'<path d="M17 6a6 6 0 1 0 0 12M5 10h9M5 14h9"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01"/>',
+team:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M15 20a4 4 0 0 1 6-3.5"/>',swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+back:'<path d="M15 6l-6 6 6 6"/>',dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',dog:'<path d="M7 6 4 8l1 5 2.5-1M17 6l3 2-1 5-2.5-1"/><path d="M7 7.5A5 5 0 0 1 17 7.5V14a5 5 0 0 1-10 0z"/><path d="M10 11.5h.01M14 11.5h.01M10.5 15.5 12 16.5l1.5-1"/>',cat:'<path d="M5 4l3.5 4.5M19 4l-3.5 4.5"/><path d="M5 4v8.5a7 7 0 0 0 14 0V4"/><path d="M9.5 12.5h.01M14.5 12.5h.01M11 16l1 .8 1-.8"/>',rabbit:'<path d="M9.5 10V4a1.5 1.5 0 0 1 3 0v6M12 10V5a1.5 1.5 0 0 1 3 0v5.5"/><circle cx="12" cy="15.5" r="5"/><path d="M10.5 14.5h.01M13.5 14.5h.01"/>',bird:'<path d="M4 14c3 0 5-2 6-5a4 4 0 0 1 8 0l3 1-3 1v2a6 6 0 0 1-6 6H6z"/><path d="M15 8h.01M10 19l-1 3M13 19l1 3"/>',turtle:'<path d="M4 15a8 6.5 0 0 1 16 0z"/><path d="M8.5 15l1-4.5h5l1 4.5M20 13.5l2-.5"/><path d="M7 15v3M17 15v3"/>',next:'<path d="M9 6l6 6-6 6"/>',save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3400)};
+const modal=(h,w)=>{$('#mod').className='mod'+(w?' w':'');$('#mod').innerHTML=`<button class="x" data-a="close" aria-label="Cerrar">${ic('x')}</button>`+h;$('#ov').classList.add('show')};
+const close=()=>$('#ov').classList.remove('show');
+const pet=n=>PET.find(p=>p.num===n);
+const petTotal=p=>p.tests.reduce((s,c)=>s+T(c).price,0)*(1-CLINIC.dto/100);
+const bars=n=>{let x=0,r='';const s=[...n].map(c=>c.charCodeAt(0));for(let i=0;i<46;i++){const w=1+((s[i%s.length]*(i+3))%3);if(i%2===0)r+=`<rect x="${x}" y="0" width="${w}" height="56" fill="#111"/>`;x+=w+1}return `<svg class="bars" viewBox="0 0 ${x} 56" preserveAspectRatio="none">${r}</svg>`};
+const NOTES={
+inicio:[['Anuncios urgentes siempre visibles, teléfonos de Vet y AP con horario y acceso a todos los módulos. Relevancia visual a Petición, Resultados y Material (indicación de Patricia).','Escritorio: menú lateral siempre visible (como Uranolab) con el contacto fijo; cabecera con buscador, Ayuda y Mi cuenta. Móvil: los 3 iconos-categoría con desplegable y la barra fija inferior (inicio, buscador, contacto, perfil).','Chatbot IA flotante en todas las pantallas.'],['¿Os encaja el menú lateral en escritorio en lugar de la barra inferior? (la barra inferior se mantiene en móvil)','¿La integración con el software de gestión/TPV de la clínica se ve en el inicio o solo al crear la petición?','¿Qué anuncios publica el laboratorio y quién los mantiene?']],
+'nueva-peticion':[['Flujo encadenado de 5 pasos con volver atrás, editar y guardar borrador. Nº de petición automático.','Animal nuevo o ya registrado; sexo y castrado obligatorios; obligatorios diferenciados visualmente.','Selección de pruebas en 3 columnas como el referente Uranolab: grupos, lista con buscador inteligente (nombre o código en un solo campo) y resumen con descuento del centro, urgencia por prueba y precios ocultables.','Selector de especie con iconos, como la ficha de paciente de Uranolab.','Formularios de biopsia, citología, médula ósea y microbiología que aparecen solo si se piden esas pruebas.'],['Campos de microbiología: pendientes del informe de Inma Durán (aquí son provisionales).','¿El adjunto PDF/imagen necesita pantalla propia o basta un campo?','¿La urgencia se marca por prueba o por petición? ¿Llega a RRMM desde aquí?']],
+recogidas:[['Horario de aviso y recogida límite siempre visible. Aviso si ya hay una recogida hoy: añadir o pedir nueva, con urgencia.','Entrega: recogida Echevarne, mensajería local o delegación. Cancelar sin llamar. Email automático.'],['¿Los horarios límite son por zona/clínica? ¿De qué sistema salen?']],
+albaranes:[['Listado de peticiones con buscador (animal, propietario, nº). Reimpresión, descarga PDF y albarán de mensajería (Ricard).'],['¿Qué datos exige Ricard en el albarán de mensajería?']],
+resultados:[['Resumen por estado, 10 últimos resultados con PDF. Las 4 vías de búsqueda (animal, propietario, nº y fechas) en un solo campo más un filtro de fechas.','Cambios, ampliaciones y cancelaciones sin salir de la tabla, con confirmación de Recepción por email. Consulta técnica agendable.','Historia clínica aportada por la clínica, validada por Echevarne. Ayuda IA sobre el informe.'],['¿Cambios y ampliaciones necesitan pantalla propia (+1 pág.)?','Imagen asociada al resultado: fuera de presupuesto por ahora.']],
+material:[['Muro por departamentos en una ventana, carrito y últimos pedidos. Textos legales. Aviso de falta de stock con segundo envío.'],['¿Cómo sabe el portal si es el pedido gratuito del mes?']],
+catalogo:[['Descarga del catálogo PDF, subida de fichas de actualización y buscador técnico de pruebas.'],['¿Quién sube las fichas: la clínica o el laboratorio? (el brief es ambiguo)']],
+cuenta:[['Iniciar alta (cuestionario, SEPA, LOPD, aviso a delegada), equipo técnico, delegada, documentos con Ayuda IA, ayuda con 13 categorías de FAQs y facturas con total y % rappel.'],['Nº de páginas pendiente (orientativo, hasta 6).','¿Un usuario por clínica o por profesional? ¿Grupos con varias sedes?']],
+comunicados:[['Anuncios del laboratorio, con los urgentes destacados.'],[]]};
+const note=v=>{const n=NOTES[v];if(!n)return'';return `<details class="note noprint"><summary>Notas del brief para la kick-off</summary><ul>${n[0].map(x=>`<li>${x}</li>`).join('')}</ul>${n[1].length?`<p style="margin-top:8px"><b>Preguntas abiertas</b></p><ul>${n[1].map(x=>`<li class="q">${x}</li>`).join('')}</ul>`:''}</details>`};
+
+/* ================== LOGIN ================== */
+function vLogin(){return `<div class="login">
+<div class="lside"><div class="logo"><span class="m">E</span><span>Echevarne Veterinaria<small>Portal profesional</small></span></div>
+<div style="position:relative;z-index:1;max-width:420px"><h1 style="font-size:40px">Tu laboratorio, entre consulta y consulta.</h1><p class="mute" style="margin-top:12px">Peticiones, recogidas, resultados y material en un solo sitio.</p></div>
+<svg class="art" viewBox="0 0 400 400" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">
+<rect x="150" y="40" width="60" height="230" rx="30" fill="#fff"/><rect x="152" y="160" width="56" height="108" rx="26" fill="currentColor" fill-opacity=".25" stroke="none"/><rect x="140" y="28" width="80" height="26" rx="8" fill="currentColor" fill-opacity=".5"/>
+<rect x="240" y="90" width="50" height="190" rx="25" fill="#fff"/><rect x="242" y="200" width="46" height="78" rx="22" fill="#d9473b" fill-opacity=".5" stroke="none"/><rect x="232" y="80" width="66" height="22" rx="7" fill="currentColor" fill-opacity=".5"/>
+<rect x="60" y="120" width="56" height="170" rx="28" fill="#fff"/><rect x="52" y="108" width="72" height="22" rx="7" fill="currentColor" fill-opacity=".5"/><path d="M0 300h400"/></g></svg>
+<p class="xs mute" style="position:relative">Prototipo funcional · B–BRUCE · kick-off 02/12/26</p></div>
+<div class="fm">${S.reg?`<h2 style="font-size:30px">Registrarse en el portal</h2><p class="mute">Tendrás acceso limitado hasta que tu delegada de zona valide el alta.</p>
+<form id="fReg" class="grid" style="margin-top:20px" novalidate>
+<div class="fld r"><label class="f req" for="r1">Email</label><input id="r1" type="email" required value="recepcion@clinicamontjuic.es"></div>
+<div class="fld r"><label class="f req" for="r2">Contraseña</label><div class="pw"><input id="r2" type="${S.showPw?'text':'password'}" required value="prototipo"><button type="button" data-a="pw">${S.showPw?'Ocultar':'Ver'}</button></div></div>
+<div class="fg"><div class="fld r"><label class="f req" for="r3">Nombre de la clínica</label><input id="r3" type="text" required value="${CLINIC.name}"></div><div class="fld r"><label class="f req" for="r4">Ciudad</label><input id="r4" type="text" required value="Barcelona"></div></div>
+<label class="chk"><input type="checkbox" id="r5" required> <span>He leído y acepto la <a href="#inicio" onclick="return false">política de privacidad</a> y los términos de uso.</span></label>
+<button class="btn p" type="submit">Crear cuenta</button>
+<p class="sm mute">Al registrarte enviamos un aviso automático a tu delegada de zona.</p>
+<button type="button" class="btn g" data-a="toreg">Ya tengo cuenta · Iniciar sesión</button></form>`
+:`<h2 style="font-size:30px">Accede al portal profesional</h2><p class="mute">Para clínicas y centros veterinarios clientes de Echevarne.</p>
+<form id="fLog" class="grid" style="margin-top:20px">
+<div><label class="f" for="l1">Email o usuario</label><input id="l1" type="text" value="recepcion@clinicamontjuic.es" autocomplete="username"></div>
+<div><label class="f" for="l2">Contraseña</label><div class="pw"><input id="l2" type="${S.showPw?'text':'password'}" value="prototipo" autocomplete="current-password"><button type="button" data-a="pw">${S.showPw?'Ocultar':'Ver'}</button></div></div>
+<div class="row"><label class="chk"><input type="checkbox" checked> Recordarme</label><span class="sp"></span><button type="button" class="btn g s" data-a="forgot">He olvidado mi contraseña</button></div>
+<button class="btn p" type="submit">Entrar</button>
+<div class="soft row" style="margin-top:8px"><span>¿No está registrado en Echevarne?</span><span class="sp"></span><button type="button" class="btn s" data-a="toreg">Registrarse ahora</button></div></form>`}
+<p class="xs mute" style="margin-top:28px">Prototipo con datos de ejemplo: cualquier credencial funciona.</p></div></div>`}
+
+/* ================== SHELL ================== */
+const CATS=[
+{id:'g',emoji:'🧪',t:'Gestión',h:'Accesos directos',items:[['nueva-peticion','plus','Nueva petición'],['recogidas','truck','Recogida de muestras'],['resultados','res','Resultados / historial'],['albaranes','print','Imprimir albarán'],['material','box','Pedido de material'],['catalogo','book','Catálogo'],['comunicados','bell','Comunicados'],['#contact','phone','Contacto']]},
+{id:'s',emoji:'💬',t:'Ayuda',h:'Soporte y comunicación',items:[['#chat','spark','Asistente IA'],['#contact','mail','Escribir a veterinaria o facturación'],['#phones','phone','Teléfonos y horarios'],['comunicados','bell','Anuncios del laboratorio'],['cuenta:ayuda','help','Dudas frecuentes']]},
+{id:'c',emoji:'🩺',t:'Mi cuenta',h:CLINIC.name,items:[['cuenta:alta','file','Alta y datos de la clínica'],['cuenta:equipo','team','Mi equipo técnico'],['cuenta:delegada','user','Mi delegada'],['cuenta:docs','file','Mis documentos'],['cuenta:facturas','euro','Mis facturas'],['cuenta:ayuda','help','Ayuda, FAQs y cambiar clave'],['#logout','back','Cerrar sesión']]}];
+const NAV=[['inicio','home','Inicio'],['resultados','res','Resultados'],['recogidas','truck','Recogidas'],['albaranes','print','Albaranes'],['material','box','Pedido de material'],['catalogo','book','Catálogo de pruebas'],['comunicados','bell','Comunicados']];
+function shell(inner,v){return `<div class="proto noprint">Prototipo funcional v0.2 · datos de ejemplo · colores y tipografía provisionales hasta recibir el manual de marca</div>
+<div class="app"><aside class="side noprint" aria-label="Menú principal"><button class="logo" data-go="inicio"><span class="m">E</span><span>Echevarne Veterinaria<small>Portal profesional</small></span></button>
+<button class="nav new" data-go="nueva-peticion">${ic('plus')} Nueva petición</button>
+${NAV.map(n=>`<button class="nav ${v===n[0]?'on':''}" data-go="${n[0]}">${ic(n[1])}${n[2]}</button>`).join('')}
+<div class="sep"></div><button class="nav ${v==='cuenta'?'on':''}" data-go="cuenta">${ic('user')}Mi cuenta</button>
+<div class="ctc"><b style="font-size:14px">Contacto</b><p style="margin:6px 0 2px"><span class="xs mute">Veterinaria · L–V 8–20 h</span><br><b>900 100 200</b></p><p style="margin:2px 0 8px"><span class="xs mute">Anat. patológica · L–V 9–17 h</span><br><b>900 100 201</b></p><button class="btn s" style="width:100%" data-go="#contact">${ic('mail')} Escribir un email</button></div></aside>
+<div class="main"><header class="top noprint"><div class="in"><button class="logo" data-go="inicio"><span class="m">E</span><span>Echevarne<small>Portal profesional</small></span></button>
+<button class="sbox" data-go="#search">${ic('search')} Buscar petición, animal, propietario o prueba</button>
+<nav class="cats">${CATS.map(c=>`<div class="cat ${c.id==='g'?'cat-g':''}" id="cat-${c.id}"><button data-a="cat" aria-haspopup="true" aria-label="${c.t}"><span class="b">${c.emoji}</span><span class="t">${c.t}</span></button>
+<div class="dd" role="menu"><div class="h">${c.h}</div>${c.items.map(i=>`<button data-go="${i[0]}" role="menuitem">${ic(i[1])}${i[2]}</button>`).join('')}</div></div>`).join('')}</nav></div></header>
+<main class="wrap">${S.limited?`<div class="lock">${ic('user')}<div class="sp"><b>Acceso limitado.</b> Tu delegada ya tiene tu solicitud. Completa el alta para hacer peticiones y ver resultados.</div><button class="btn s" data-go="cuenta:alta">Iniciar alta</button><button class="btn g s" data-a="validate">Simular validación</button></div>`:''}${inner}${note(v)}</main></div></div>
+<nav class="bot noprint" aria-label="Barra fija">${[['inicio','home','Inicio'],['#search','search','Buscador'],['#contact','phone','Contacto'],['cuenta','user','Perfil']].map(b=>`<button data-go="${b[0]}" class="${v===b[0]?'on':''}">${ic(b[1])}${b[2]}</button>`).join('')}</nav>
+<button class="fab noprint" data-a="chat" aria-label="Asistente IA">${ic('chat')}<span>¿Dudas? Asistente IA</span></button>
+<div class="chat ${S.chat?'show':''}" id="chat">${chatHtml()}</div>`}
+const stD=st=>`<span class="st-d" style="color:${ST[st][2]}">${ST[st][0]}</span>`;
+
+/* ================== INICIO ================== */
+function vInicio(){const urgN=NEWS.filter(n=>n[0]==='urg');const today=RECOG.find(r=>r.date==='02/12/2026'&&r.st==='Solicitada');
+const pend=PET.filter(p=>p.st==='pend').length,fin=PET.filter(p=>p.st==='fin').slice(0,2).length;
+const h=new Date().getHours();const sal=h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
+return `${urgN.map(n=>`<div class="ann" role="status"><span class="dot"></span><span class="sp">${n[1]}</span><button class="btn s g" data-go="comunicados">Ver avisos</button></div>`).join('')}
+<div class="hi"><p class="mute sm">Miércoles, 2 de diciembre</p><h1>${sal}, ${CLINIC.name}</h1></div>
+<div class="big">
+<button class="tile prim" data-go="nueva-peticion"><span class="ib">${ic('plus')}</span><span><h3>Nueva petición</h3><p>Animal, pruebas, recogida y albarán</p></span></button>
+<button class="tile" data-go="resultados"><span class="ib">${ic('res')}</span><span><h3>Resultados</h3><p>${fin} nuevos · cambios y ampliaciones</p></span></button>
+<button class="tile" data-go="material"><span class="ib">${ic('box')}</span><span><h3>Pedir material</h3><p>Pedido gratuito de diciembre disponible</p></span></button></div>
+<div class="home2"><div class="card"><h2>Para hoy</h2>
+${today?`<div class="todo"><span class="ib">${ic('truck')}</span><span class="sp"><b>Recogida solicitada a las ${today.hora}</b><br><span class="sm mute">${today.pets.length} ${today.pets.length>1?'peticiones':'petición'} · ${today.tipo}</span></span><button class="btn s" data-a="recHome">Ver</button></div>`:''}
+<div class="todo"><span class="ib">${ic('cal')}</span><span class="sp"><b>Avisa antes de las 13:00</b><br><span class="sm mute">Recogida límite a las 14:30</span></span></div>
+${pend?`<div class="todo"><span class="ib">${ic('file')}</span><span class="sp"><b>${pend} ${pend>1?'peticiones pendientes':'petición pendiente'} de recepción</b><br><span class="sm mute">Aún puedes cambiarla o cancelarla</span></span><button class="btn s" data-a="fil" data-f="curso" data-go2="resultados">Ver</button></div>`:''}
+<div class="todo"><span class="ib">${ic('box')}</span><span class="sp"><b>Pedido de material gratuito</b><br><span class="sm mute">Disponible este mes</span></span><button class="btn s" data-go="material">Pedir</button></div></div>
+<div class="card"><div class="row"><h2>Últimas peticiones</h2><span class="sp"></span><button class="btn s g" data-go="resultados">Ver todas →</button></div>
+${PET.slice(0,5).map(p=>`<div class="todo"><span class="av">${ic(SPI[A(p.aid).especie]||'paw')}</span><span class="sp"><b>${A(p.aid).nombre}</b> <span class="sm mute">· ${A(p.aid).prop}</span><br><span class="xs mute">${p.num} · ${p.date}</span><span class="mob"><br>${stD(p.st)}</span></span><span class="desk">${stD(p.st)}</span>${p.st==='fin'?`<button class="btn s i" data-a="view" data-n="${p.num}" aria-label="Ver informe">${ic('next')}</button>`:''}</div>`).join('')}</div></div>
+<div class="links"><button data-go="recogidas">${ic('truck')} Recogidas</button><button data-go="albaranes">${ic('print')} Imprimir albarán</button><button data-go="resultados">${ic('swap')} Cambios y ampliaciones</button><button data-go="catalogo">${ic('book')} Catálogo PDF y fichas</button><button data-go="cuenta:ayuda">${ic('help')} Dudas frecuentes</button><button data-go="cuenta">${ic('user')} Mi cuenta</button></div>
+<div class="card mctc"><h3>Contacto</h3><div class="grid" style="gap:8px;margin-top:10px"><div class="tel">${ic('phone')}<span class="sp"><span class="xs mute">Veterinaria · L–V 8–20 h, S 9–13 h</span><br><b>900 100 200</b></span></div><div class="tel">${ic('phone')}<span class="sp"><span class="xs mute">Anatomía patológica · L–V 9–17 h</span><br><b>900 100 201</b></span></div><button class="btn" data-go="#contact">${ic('mail')} Escribir un email</button></div></div>`}
+
+/* ================== NUEVA PETICIÓN ================== */
+const STEPS=['Animal','Pruebas','Confirmar','Recogida','Albarán'];
+const STEPT=['¿Para qué animal es la petición?','¿Qué pruebas necesitas?','Revisa y confirma la petición','¿Cómo nos llegan las muestras?','Imprime el albarán'];
+const SPEC=[['Perro','dog'],['Gato','cat'],['Conejo','rabbit'],['Hurón','paw'],['Ave','bird'],['Exótico','turtle']];
+const curA=()=>S.mode==='exist'?A(S.sel):(S.na.nombre?{...S.na,prop:S.na.prop||'—'}:null);
+function vPet(){return `<div class="row"><div><p class="mute sm">Nueva petición${S.num?` · <b style="color:var(--ink)">${S.num}</b>`:''} · paso ${S.step} de 5</p><h1>${STEPT[S.step-1]}</h1></div><span class="sp"></span><button class="btn s g" data-a="draft">${ic('save')} Guardar borrador</button></div>
+<div class="steps">${STEPS.map((s,i)=>`<button data-a="gostep" data-s="${i+1}" class="${i+1<S.step?'done':i+1===S.step?'cur':''}" ${i+1>S.step||(S.created&&i<2)?'disabled':''}><i>${i+1<S.step?'✓':i+1}</i><span>${s}</span></button>${i<4?`<span class="ln ${i+1<S.step?'done':''}"></span>`:''}`).join('')}</div>
+<div id="stepBody">${[p1,p2,p3,p4,p5][S.step-1]()}</div>
+<div class="navf noprint">${S.step>1&&!(S.created&&S.step===4)?`<button class="btn g" data-a="prev">${ic('back')} Atrás</button>`:'<span></span>'}
+${S.step===2?`<button class="btn g s" data-a="toBag">${ic('file')} ${S.bag.length} prueba${S.bag.length===1?'':'s'}${S.prices&&S.bag.length?' · '+eur(S.bag.reduce((s,c)=>s+T(c).price,0)*(1-CLINIC.dto/100)):''}</button>`:''}
+${S.step===1?`<button class="btn p" data-a="next">Continuar ${ic('next')}</button>`:S.step===2?`<button class="btn p" data-a="next">Continuar ${ic('next')}</button>`:S.step===3?`<button class="btn p" data-a="create">${ic('check')} Crear petición</button>`:S.step===4?`<button class="btn p" data-a="confRec">Confirmar ${ic('next')}</button>`:`<button class="btn p" data-a="finish">${ic('check')} Terminar</button>`}</div>`}
+function p1(){return `<div class="row" style="margin-bottom:18px"><div class="seg" role="tablist"><button class="${S.mode==='exist'?'on':''}" data-a="mode" data-m="exist">Ya registrado</button><button class="${S.mode==='new'?'on':''}" data-a="mode" data-m="new">Animal nuevo</button></div><span class="sp"></span>
+<button class="btn s g" data-a="tpv">${ic('swap')} Importar de mi software de gestión</button><button class="btn s g" data-a="help">${ic('help')} Solicitar ayuda</button></div>
+${S.mode==='exist'?`<input type="search" id="aq" placeholder="Busca por nombre del animal o del propietario" value="${esc(S.aq)}" aria-label="Buscar animal" style="margin-bottom:14px"><div class="grid g3" id="alist">${alist()}</div>
+${S.sel?`<div class="card" style="margin-top:16px"><h3>Historial de ${A(S.sel).nombre}</h3>${PET.filter(p=>p.aid===S.sel).map(p=>`<div class="item"><span><b>${p.num}</b> <span class="sm mute">· ${p.date}</span><br><span class="sm mute">${p.tests.map(c=>T(c).name).join(', ')}</span></span>${stD(p.st)}</div>`).join('')}</div>`:''}`
+:`<div class="layout2"><div class="card"><p class="sm mute" style="margin-bottom:14px">Los campos con <span style="color:var(--acc)">*</span> son obligatorios.</p>
+<div class="grid">${fld('na.nombre','Nombre del animal',1)}
+<div class="fld" data-f="na.especie"><label class="f req">Especie</label><div class="species">${SPEC.map(([n,i])=>`<button type="button" class="${S.na.especie===n?'on':''}" data-a="spec" data-v="${n}">${ic(i)}${n}</button>`).join('')}</div><span class="emsg">Elige la especie.</span></div>
+<div class="fg"><div class="fld" data-f="na.sexo"><label class="f req">Sexo</label><div class="radio">${['Macho','Hembra'].map(o=>`<label><input type="radio" name="sx" data-b="na.sexo" value="${o}" ${S.na.sexo===o?'checked':''}>${o}</label>`).join('')}</div><span class="emsg">Indica el sexo.</span></div>
+<div class="fld" data-f="na.castrado"><label class="f req">Castrado</label><div class="radio">${['Sí','No','Desconocido'].map(o=>`<label><input type="radio" name="ca" data-b="na.castrado" value="${o}" ${S.na.castrado===o?'checked':''}>${o}</label>`).join('')}</div><span class="emsg">Indica si está castrado.</span></div></div>
+<div class="fg">${fld('na.prop','Propietario')}${fld('na.tel','Teléfono del propietario',0,'tel')}</div></div>
+<details class="more" ${S.na.raza||S.na.edad?'open':''}><summary>Añadir más datos (opcional)</summary><div class="fg" style="margin-top:12px">${fld('na.raza','Raza')}${fld('na.edad','Edad o fecha de nacimiento')}${fld('na.peso','Peso')}${fld('na.chip','Nº de chip')}</div></details></div>
+<div class="card"><h3>Foto del animal</h3><p class="sm mute">Opcional. Ayuda a identificarlo.</p><label class="pic" for="photo" style="margin-top:10px">${S.photo?`<img src="${S.photo}" alt="Foto del animal">`:`${ic('up')}<span>Subir o hacer una foto</span>`}</label><input type="file" id="photo" accept="image/*" capture="environment" hidden></div></div>`}`}
+const fld=(b,l,r,t='text')=>`<div class="fld" data-f="${b}"><label class="f ${r?'req':''}" for="${b}">${l}${r?'':' <span class="opt">(opcional)</span>'}</label><input id="${b}" type="${t}" data-b="${b}" value="${esc(get(b))}"><span class="emsg">Campo obligatorio.</span></div>`;
+const sel=(b,l,o,r)=>`<div class="fld" data-f="${b}"><label class="f ${r?'req':''}" for="${b}">${l}${r?'':' <span class="opt">(opcional)</span>'}</label><select id="${b}" data-b="${b}">${o.map(x=>`<option ${get(b)===x?'selected':''} value="${x}">${x||'Seleccionar…'}</option>`).join('')}</select><span class="emsg">Campo obligatorio.</span></div>`;
+const area=(b,l,r)=>`<div class="fld" data-f="${b}" style="grid-column:1/-1"><label class="f ${r?'req':''}" for="${b}">${l}${r?'':' <span class="opt">(opcional)</span>'}</label><textarea id="${b}" data-b="${b}">${esc(get(b))}</textarea><span class="emsg">Campo obligatorio.</span></div>`;
+const yn=(b,l,r,extra)=>`<div class="fld" data-f="${b}"><label class="f ${r?'req':''}">${l}${r?'':' <span class="opt">(opcional)</span>'}</label><div class="radio">${['Sí','No'].map(o=>`<label><input type="radio" name="${b}" data-b="${b}" value="${o}" ${get(b)===o?'checked':''}>${o}</label>`).join('')}</div>${extra||''}<span class="emsg">Campo obligatorio.</span></div>`;
+const att=(b,l)=>`<div class="fld" style="grid-column:1/-1"><label class="f" for="${b}">${l} <span class="opt">(opcional)</span></label><input type="file" id="${b}" data-file="${b}" accept="application/pdf,image/*" multiple><p class="xs mute">${esc(get(b)||'PDF o imagen. Si no puede llegar a trak-Atlas se enviará asociado por email.')}</p></div>`;
+function get(p){return p.split('.').reduce((o,k)=>o?.[k],S)??''}
+function set(p,v){const k=p.split('.');let o=S;k.slice(0,-1).forEach(x=>{o[x]=o[x]||{};o=o[x]});o[k.at(-1)]=v}
+function alist(){const q=S.aq.toLowerCase();return ANIMALS.filter(a=>!q||(a.nombre+a.prop+a.raza).toLowerCase().includes(q)).map(a=>`<button class="ac ${S.sel===a.id?'on':''}" data-a="pick" data-id="${a.id}"><span class="av">${ic(SPI[a.especie]||'paw')}</span><span class="sp"><b>${a.nombre}</b> <span class="sm mute">· ${a.raza}</span><br><span class="sm mute">${a.sexo} · ${a.castrado==='Sí'?'castrado/a':a.castrado==='No'?'no castrado/a':'castración desconocida'}<br>Prop.: ${a.prop}</span></span>${S.sel===a.id?`<span style="color:var(--pri)">${ic('check')}</span>`:''}</button>`).join('')||'<p class="empty">No lo encontramos. Prueba con “Animal nuevo”.</p>'}
+function aStrip(){const a=curA();return a?`<div class="strip"><span class="av">${S.mode==='new'&&S.photo?`<img src="${S.photo}" alt="">`:ic(SPI[a.especie]||'paw')}</span><span class="sp"><b>${esc(a.nombre)}</b> <span class="mute">· ${esc(a.especie)}${a.raza?', '+esc(a.raza):''} · ${esc(a.sexo)} · Castrado: ${esc(a.castrado)}</span><br><span class="sm mute">Propietario: ${esc(a.prop||'—')}</span></span><button class="btn s g" data-a="gostep" data-s="1">${ic('edit')} Cambiar</button></div>`:''}
+function grpNav(){return `<nav class="grps" aria-label="Grupos de pruebas">${['Todas',...GROUPS].map(g=>`<button class="${S.grp===g?'on':''}" data-a="grp" data-g="${g}"><span>${g}</span><span class="xs mute">${g==='Todas'?TESTS.length:TESTS.filter(t=>t.group===g).length}</span></button>`).join('')}</nav>`}
+function p2(){const kinds=new Set(S.bag.map(c=>T(c).kind).filter(Boolean));
+return `${aStrip()}<div class="picker">${grpNav()}
+<div class="card" style="padding:16px"><div class="row" style="gap:10px"><input type="search" id="tq" style="flex:1;min-width:200px" placeholder="Busca por nombre o código: hemograma, renal, C015…" value="${esc(S.q)}" aria-label="Buscar prueba por nombre o código"><label class="chk sm"><input type="checkbox" data-a="prices" ${S.prices?'checked':''}> Ver precios</label></div>
+<ul class="tl" id="res" style="margin-top:6px">${testList(true)}</ul></div>
+<div class="bagc sticky"><div class="bh">${ic('file')}<b class="sp">Resumen de la petición</b><span class="chip" style="background:rgb(255 255 255/.15);color:#fff">${S.bag.length}</span></div><div class="bb bag">
+${S.bag.length?`<ul>${S.bag.map(c=>{const t=T(c);return `<li><span><b>${t.name}</b><br><span class="xs mute">${t.code} · ${t.cont}</span><br><label class="chk xs" style="margin-top:4px"><input type="checkbox" data-a="urg" data-c="${c}" ${S.urg[c]?'checked':''}> Urgente</label></span><span style="text-align:right">${S.prices?`<span class="n sm">${eur(t.price*(1-CLINIC.dto/100))}</span><br>`:''}<button class="btn g s i" data-a="rm" data-c="${c}" aria-label="Quitar ${t.name}">${ic('x')}</button></span></li>`}).join('')}</ul>${S.prices?totals(S.bag):''}`:'<p class="empty sm">Aún no has añadido pruebas.<br>Pulsa + en cualquier prueba.</p>'}</div></div></div>
+${kinds.size?`<div style="margin-top:22px"><h2>Información clínica</h2><p class="sm mute">Necesaria para las pruebas que has elegido. Llega a patólogos y técnicos a través de trak-Atlas. Los campos con <span style="color:var(--acc)">*</span> son obligatorios.</p>${[...kinds].map(clinForm).join('')}</div>`:''}`}
+function totals(codes){const sub=codes.reduce((s,c)=>s+T(c).price,0),d=sub*CLINIC.dto/100;return `<div style="margin-top:10px"><div class="tot"><span class="mute">Tarifa veterinaria</span><span>${eur(sub)}</span></div><div class="tot" style="color:var(--ok)"><span>Tu descuento (${CLINIC.dto} %)</span><span>−${eur(d)}</span></div><div class="tot b"><span>Total</span><span>${eur(sub-d)}</span></div><p class="xs mute">IVA no incluido.</p></div>`}
+function testList(add){const q=S.q.trim().toLowerCase();const isCode=/^[a-z]\d/.test(q);
+const list=TESTS.filter(t=>(S.grp==='Todas'||t.group===S.grp)&&(!q||(isCode?t.code.toLowerCase().startsWith(q):(t.name+' '+t.group).toLowerCase().includes(q))));
+if(!list.length)return `<li class="empty" style="display:block">No hay pruebas con “${esc(S.q)}”${S.grp!=='Todas'?` en ${S.grp}. <button class="btn s g" data-a="grp" data-g="Todas">Buscar en todas</button>`:'.'}</li>`;
+const pr=add?S.prices:true;
+return list.map(t=>{const inb=S.bag.includes(t.code);return `<li><span class="nm" data-a="info" data-c="${t.code}" style="cursor:pointer"><b>${hl(t.name,isCode?'':q)}</b><br><span class="xs mute">${isCode?hl(t.code,q):t.code} · ${t.cont} · ${t.days} días lab.</span></span>
+${pr?`<span class="pr">${CLINIC.dto?`<s class="xs mute">${eur(t.price)}</s><br>`:''}<b class="sm">${eur(t.price*(1-CLINIC.dto/100))}</b></span>`:''}
+<button class="btn g s i infob" data-a="info" data-c="${t.code}" aria-label="Más información" title="Más información">${ic('help')}</button>
+${add?`<button class="addb ${inb?'on':''}" data-a="${inb?'rm':'add'}" data-c="${t.code}" aria-label="${inb?'Quitar':'Añadir'} ${t.name}">${ic(inb?'check':'plus')}</button>`:''}</li>`}).join('')}
+const hl=(s,q)=>{if(!q)return s;const i=s.toLowerCase().indexOf(q);return i<0?s:s.slice(0,i)+'<mark>'+s.slice(i,i+q.length)+'</mark>'+s.slice(i+q.length)};
+function clinForm(k){const f='forms.'+k+'.';const opt=(x)=>`${area(f+'sint','Sintomatología asociada')}${fld(f+'evo','Tiempo de evolución')}${fld(f+'sosp','Sospecha clínica')}${area(f+'trat','Tratamientos')}${att(f+'adj','Otros hallazgos laboratoriales o pruebas de imagen')}${yn(f+'ant','¿Existe '+x+' anterior?',0,get(f+'ant')==='Sí'?`<input type="text" style="margin-top:8px" placeholder="Referencia de la ${x} anterior" data-b="${f}ref" value="${esc(get(f+'ref'))}">`:'')}`;
+const more=c=>`<details class="more"><summary>Añadir información opcional</summary><div class="fg" style="margin-top:12px">${c}</div></details>`;
+if(k==='ap')return `<div class="form-ap"><h3>${ic('res')} Biopsia · anatomía patológica</h3><div class="fg" style="margin-top:14px"><div class="fld" data-f="${f}tipo" style="grid-column:1/-1"><label class="f req">Tipo de biopsia</label><div class="radio">${['Incisional','Escisional','Endoscópica'].map(o=>`<label><input type="radio" name="bt" data-b="${f}tipo" value="${o}" ${get(f+'tipo')===o?'checked':''}>${o}</label>`).join('')}</div><span class="emsg">Elige el tipo.</span></div>
+${fld(f+'n','Nº de biopsias',1,'number')}${fld(f+'tej','Tejido/s remitidos',1)}${fld(f+'loc','Localización anatómica',1)}${area(f+'hist','Historia clínica',1)}</div>${more(area(f+'macro','Descripción macroscópica')+opt('biopsia'))}</div>`;
+if(k==='cito')return `<div class="form-ap"><h3>${ic('res')} Citología general</h3><div class="fg" style="margin-top:14px">${area(f+'macro','Descripción macroscópica',1)}${fld(f+'loc','Localización anatómica',1)}${fld(f+'portas','Nº de portas',1,'number')}${area(f+'hist','Historia clínica',1)}
+<div class="fld" style="grid-column:1/-1"><label class="f" for="${f}fotos">Fotos hechas con el móvil <span class="opt">(opcional)</span></label><input type="file" id="${f}fotos" data-file="${f}fotos" accept="image/*" capture="environment" multiple><p class="xs mute">${esc(get(f+'fotos')||'Comparte las fotos de la lesión directamente desde la web.')}</p></div></div>${more(opt('citología'))}</div>`;
+if(k==='mo')return `<div class="form-ap"><h3>${ic('res')} Citología de médula ósea</h3><div class="fg" style="margin-top:14px">${fld(f+'portas','Nº de portas',1,'number')}${yn(f+'edta','Envío de sangre en EDTA',1,get(f+'edta')==='No'?`<input type="file" style="margin-top:8px" data-file="${f}hemo" accept="application/pdf"><p class="xs mute">Adjunta el PDF del hemograma.</p>`:'')}${area(f+'hist','Historia clínica',1)}</div>${more(opt('citología'))}</div>`;
+return `<div class="form-ap"><h3>${ic('res')} Microbiología</h3><p class="xs" style="color:var(--warn)">Campos provisionales: pendientes del informe de requerimientos de microbiología (Inma Durán).</p><div class="fg" style="margin-top:14px">${sel(f+'tm','Tipo de muestra',['','Hisopo','Orina','Líquido','Tejido','Heces','Otro'],1)}${fld(f+'loc','Origen / localización de la muestra',1)}${yn(f+'atb','¿Antibiótico en los últimos 7 días?',1,get(f+'atb')==='Sí'?`<input type="text" style="margin-top:8px" placeholder="¿Cuál?" data-b="${f}atbq" value="${esc(get(f+'atbq'))}">`:'')}${area(f+'hist','Historia clínica',1)}${att(f+'adj','Adjuntar PDF o imagen')}</div></div>`}
+function p3(){const a=curA();return `<div class="layout2"><div class="card"><h3>Animal y propietario</h3><div style="margin-top:12px">${aStrip()}</div><table><tbody>${[['Especie',a.especie],['Raza',a.raza||'—'],['Sexo',a.sexo],['Castrado',a.castrado],['Edad',a.edad||'—'],['Peso',a.peso||'—'],['Propietario',a.prop||'—'],['Teléfono',a.tel||'—']].map(r=>`<tr><td class="mute" style="width:40%">${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>
+<h3 style="margin-top:22px">Pruebas</h3><div class="bag"><ul>${S.bag.map(c=>`<li><span>${T(c).name} ${S.urg[c]?'<span class="chip c-a">Urgente</span>':''}<br><span class="xs mute">${T(c).code} · ${T(c).cont}</span></span><span class="n">${eur(T(c).price*(1-CLINIC.dto/100))}</span></li>`).join('')}</ul></div>${totals(S.bag)}
+${Object.keys(S.forms).length?`<p class="sm" style="margin-top:12px;color:var(--ok)">${ic('check')} Información clínica completada: ${Object.keys(S.forms).map(k=>({ap:'biopsia',cito:'citología',mo:'médula ósea',micro:'microbiología'}[k])).join(', ')}</p>`:''}
+<button class="btn s g" data-a="gostep" data-s="2" style="margin-top:8px">${ic('edit')} Editar pruebas</button></div>
+<div class="card sticky" style="text-align:center"><span class="sm mute">Número de petición</span><div style="font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--pri);margin:4px 0">${S.num}</div><p class="sm">Escríbelo en el <b>tubo</b> y en el <b>sobre</b>.</p><p class="xs mute" style="margin-top:10px">Se asigna automáticamente. Sustituye al antiguo número de analítica.</p></div></div>`}
+function recForm(ctx){const today=RECOG.find(r=>r.date==='02/12/2026'&&r.st==='Solicitada');const days=nextDays();
+return `<div class="limit"><div><span class="sm">Aviso límite hoy</span><b>13:00</b></div><div><span class="sm">Recogida límite hoy</span><b>14:30</b></div><div style="background:var(--soft);display:flex;align-items:center"><button class="btn s g" data-a="hours">${ic('mail')} ¿Han cambiado? Consultar horarios</button></div></div>
+${today&&ctx==='pet'&&S.rc.choice?`<div class="soft row" style="margin-top:16px">${ic('truck')}<span class="sp">${S.rc.choice==='add'?`Se añadirá a la recogida de hoy a las ${today.hora}${S.rc.urgAdd?' · <b style="color:var(--acc)">urgente</b>':''}.`:'Se solicitará una recogida nueva.'}</span><button class="btn s" data-a="askRec">Cambiar</button></div>`:''}
+${ctx==='pet'&&S.rc.choice==='add'?'':`<div class="sect">Entrega</div><div class="opts">${[['Recogida Echevarne en clínica','Pasamos a buscar las muestras'],['Mensajería local','Con albarán de mensajería'],['Entrega en delegación','Las llevas tú a la delegación']].map(o=>`<label><input type="radio" name="tp" data-a="tipo" value="${o[0]}" ${S.rc.tipo===o[0]?'checked':''}><span><b>${o[0]}</b><small>${o[1]}</small></span></label>`).join('')}</div>
+${S.rc.tipo==='Entrega en delegación'?`<div class="soft" style="margin-top:14px"><b>Delegación Barcelona · Gràcia</b><br><span class="sm mute">L–V 8:00–19:00 · dirección de ejemplo</span></div>`:`<div class="sect">Día</div><div class="days">${days.map((d,i)=>`<button class="${S.rc.day===i?'on':''}" data-a="day" data-i="${i}">${i===0?'Hoy':d.toLocaleDateString('es-ES',{weekday:'short'})}<b>${d.getDate()}</b>${d.toLocaleDateString('es-ES',{month:'short'})}</button>`).join('')}</div>
+<div class="sect">Franja horaria</div><div class="slots">${['9:00–11:00','11:00–13:00','13:00–14:30','16:00–18:00'].map((s,i)=>`<button class="${S.rc.slot===s?'on':''}" data-a="slot" data-s="${s}" ${S.rc.day===0&&i<1?'disabled':''}>${s}</button>`).join('')}</div>
+<label class="chk" style="margin-top:16px"><input type="checkbox" data-a="rcurg" ${S.rc.urg?'checked':''}> Es una recogida urgente</label>`}`}`}
+function nextDays(){const r=[];const d=new Date();while(r.length<8){if(d.getDay()%6)r.push(new Date(d));d.setDate(d.getDate()+1)}return r}
+function p4(){return `${aStrip()}<div class="card">${recForm('pet')}</div>`}
+function albaran(num,p){const a=A(p.aid);const tests=p.tests;return `<div class="alb" id="alb"><div class="hd"><div><b style="font-size:18px">Echevarne Veterinaria</b><br><span>Albarán de envío de muestras</span></div><div style="text-align:right"><span class="num">${num}</span><br>${bars(num)}</div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px"><div><b>Centro</b><br>${CLINIC.name}<br>${CLINIC.city}</div><div><b>Paciente</b><br>${esc(a.nombre)} · ${esc(a.especie)}<br>Prop.: ${esc(a.prop||'—')}</div></div>
+<table><thead><tr><th>Código</th><th>Prueba</th><th>Contenedor</th><th>Urg.</th></tr></thead><tbody>${tests.map(c=>`<tr><td>${c}</td><td>${T(c).name}</td><td>${T(c).cont}</td><td>${p.urgMap&&p.urgMap[c]||p.urg?'Sí':''}</td></tr>`).join('')}</tbody></table>
+<p style="margin-top:12px">Fecha: ${p.date} · Envío: ${esc(p.envio||'Recogida Echevarne en clínica')}</p></div>`}
+function p5(){const p=pet(S.num);return `<div class="soft row noprint" style="margin-bottom:16px;background:var(--ok2)"><span style="color:var(--ok)">${ic('check')}</span><span class="sp"><b>Petición enviada.</b> El albarán se ha generado automáticamente.</span>
+<button class="btn p" data-a="print">${ic('print')} Imprimir</button><button class="btn" data-a="pdf" data-n="${S.num}">${ic('dl')} PDF</button>${S.rc.tipo==='Mensajería local'?`<button class="btn" data-a="ricard">${ic('truck')} Albarán de mensajería</button>`:''}</div>${albaran(S.num,p)}`}
+
+/* ================== RECOGIDAS ================== */
+function vRec(){return `<h1>Recogida de muestras</h1><div class="tabs">${[['sol','Solicitar recogida'],['hist','Mis recogidas']].map(t=>`<button class="${S.rtab===t[0]?'on':''}" data-a="rtab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>
+${S.rtab==='sol'?`<div class="card">${RECOG.some(r=>r.st==='Solicitada')?`<div class="soft row" style="margin-bottom:16px">${ic('truck')}<span class="sp">Ya tienes una recogida solicitada hoy a las 10:30. Puedes añadirle peticiones al crearlas o solicitar otra aquí.</span><button class="btn s" data-a="rtab" data-t="hist">Ver</button></div>`:''}
+${recForm('rec')}<div class="row" style="margin-top:20px"><span class="sp"></span><button class="btn p" data-a="reqRec">${ic('check')} Solicitar recogida</button></div></div>`
+:`<div class="card scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Hora</th><th>Tipo</th><th>Peticiones</th><th>Estado</th><th></th></tr></thead><tbody>${RECOG.map(r=>`<tr><td>${r.date}</td><td>${r.hora}</td><td>${r.tipo}${r.urg?' <span class="chip c-a">Urgente</span>':''}</td><td class="sm">${r.pets.join('<br>')}</td><td><span class="chip ${r.st==='Solicitada'?'c-w':r.st==='Cancelada'?'':'c-ok'}">${r.st}</span></td><td class="n">${r.st==='Solicitada'?`<button class="btn s" data-a="cancRec" data-id="${r.id}">Cancelar</button>`:''}</td></tr>`).join('')}</tbody></table>
+<p class="xs mute" style="margin-top:10px">Al solicitar, modificar o cancelar una recogida recibirás un email de confirmación.</p></div>`}`}
+
+/* ================== ALBARANES ================== */
+function vAlb(){return `<h1>Imprimir albarán</h1><p class="mute">Reimprime el albarán de cualquier petición anterior.</p>
+<input type="search" id="albq" placeholder="Buscar por animal, propietario o nº de petición" style="margin:16px 0" aria-label="Buscar petición"><div class="card scroll" id="albT">${albRows('')}</div>`}
+function albRows(q){q=q.toLowerCase();const l=PET.filter(p=>!q||(p.num+A(p.aid).nombre+A(p.aid).prop).toLowerCase().includes(q));return `<table class="stack"><thead><tr><th>Nº petición</th><th>Fecha</th><th>Animal</th><th>Propietario</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(p=>`<tr><td><b>${p.num}</b></td><td>${p.date}</td><td>${A(p.aid).nombre}</td><td>${A(p.aid).prop}</td><td><span class="chip ${ST[p.st][1]}">${ST[p.st][0]}</span></td><td class="n"><button class="btn s" data-a="reprint" data-n="${p.num}">${ic('print')} Reimprimir</button></td></tr>`).join('')}</tbody></table>`}
+
+/* ================== RESULTADOS ================== */
+function vRes(){const c=k=>PET.filter(p=>p.st===k).length;return `<div class="row"><h1>Resultados</h1><span class="sp"></span><button class="btn" data-a="consult" data-n="">${ic('cal')} Consulta técnica</button></div>
+<div class="ftabs">${[['all','Todas',PET.length],['fin','Finalizadas',c('fin')],['curso','En curso',c('curso')+c('pend')],['canc','Canceladas',c('canc')]].map(x=>`<button class="${S.fil===x[0]?'on':''}" data-a="fil" data-f="${x[0]}">${x[1]} <b>${x[2]}</b></button>`).join('')}</div>
+<div class="card"><div class="row" style="gap:10px"><input type="search" id="sq" data-s="q" style="flex:1;min-width:220px" placeholder="Buscar por animal, propietario o nº de petición" value="${esc(S.srch.q||'')}" aria-label="Buscar petición">
+<button class="btn ${S.dates?'p':''}" data-a="dates">${ic('cal')} Fechas</button></div>
+${S.dates?`<div class="fg" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))"><div><label class="f" for="sd1">Desde</label><input type="date" id="sd1" data-s="d1" value="${S.srch.d1}"></div><div><label class="f" for="sd2">Hasta</label><input type="date" id="sd2" data-s="d2" value="${S.srch.d2}"></div></div>`:''}
+<div class="scroll" id="resT" style="margin-top:10px">${resRows()}</div></div>
+<details class="legal" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">Condiciones de cambios, ampliaciones y cancelaciones</summary><ul><li>Los cambios o cancelaciones son posibles si el aviso es anterior al procesado de la muestra.</li><li>Las ampliaciones deben pedirse lo antes posible y siempre antes de que termine el plazo de conservación de las muestras (7 días, dato de ejemplo).</li><li>Indica siempre el número de petición, no el número de analítica.</li></ul></details>`}
+const toIso=d=>d.split('/').reverse().join('-');
+function resRows(){const s=S.srch;const q=(s.q||'').toLowerCase();const l=PET.filter(p=>{const a=A(p.aid);return (S.fil==='all'||p.st===S.fil||(S.fil==='curso'&&p.st==='pend'))&&(!q||(p.num+' '+a.nombre+' '+a.prop).toLowerCase().includes(q))&&(!s.d1||toIso(p.date)>=s.d1)&&(!s.d2||toIso(p.date)<=s.d2)}).slice(0,10);
+if(!l.length)return '<p class="empty">No hay peticiones con estos filtros.</p>';
+return `<table class="stack"><thead><tr><th>Paciente</th><th>Nº petición</th><th>Fecha</th><th>Estado</th><th class="n"></th></tr></thead><tbody>${l.map(p=>{const a=A(p.aid);return `<tr><td><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="av" style="width:38px;height:38px">${ic(SPI[a.especie]||'paw')}</span><span><b>${a.nombre}</b><br><span class="xs mute">${a.prop}</span></span></div></td><td>${p.num}${p.urg?' <span class="chip c-a">Urg.</span>':''}</td><td>${p.date}</td><td>${stD(p.st)}${p.flag?`<br><span class="chip c-w" style="margin-top:4px">${p.flag}</span>`:''}</td>
+<td class="n"><div class="act">${p.st==='fin'?`<button class="btn s" data-a="view" data-n="${p.num}">Ver informe</button>`:''}<details class="menu"><summary aria-label="Más acciones">${ic('dots')}</summary><div class="mm">
+${p.st==='fin'?`<button data-a="pdf" data-n="${p.num}">${ic('dl')} Descargar PDF</button>`:''}${p.st!=='canc'?`<button data-a="change" data-n="${p.num}">${ic('swap')} Cambio o ampliación</button>`:''}${p.st==='pend'?`<button data-a="cancel" data-n="${p.num}">${ic('x')} Cancelar petición</button>`:''}<button data-a="consult" data-n="${p.num}">${ic('cal')} Agendar consulta técnica</button><button data-a="reprint" data-n="${p.num}">${ic('print')} Reimprimir albarán</button></div></details></div></td></tr>`}).join('')}</tbody></table><p class="xs mute" style="margin-top:8px">Se muestran los 10 últimos resultados.</p>`}
+
+/* ================== MATERIAL ================== */
+function vMat(){const n=Object.values(S.cart).reduce((a,b)=>a+b,0);return `<h1>Pedido de material</h1><div class="row" style="margin:12px 0 18px"><span class="chip c-ok">${ic('check')} Pedido gratuito de diciembre disponible</span><span class="chip">Entrega estimada: 7 días laborables</span></div>
+<div class="layout2"><div>${Object.entries(MAT).map(([dep,items])=>`<div class="card" style="margin-bottom:14px"><h3>${dep}</h3>${items.map(([it,stock])=>`<div class="item"><span>${it}${stock?'':'<br><span class="xs" style="color:var(--warn)">Stock bajo: puede llegar en un segundo envío</span>'}</span><span class="qty"><button data-a="q" data-k="${it}" data-d="-1" aria-label="Menos">−</button><span>${S.cart[it]||0}</span><button data-a="q" data-k="${it}" data-d="1" aria-label="Más">+</button></span></div>`).join('')}</div>`).join('')}
+<div class="legal"><ul><li>El material incluido está destinado exclusivamente al uso asociado al envío de muestras a Echevarne Veterinaria.</li><li>El pedido de material es gratuito para pedidos realizados una vez al mes. Los pedidos adicionales fuera de la planificación mensual tienen un cargo de 20 € de gestión cada uno.</li><li>Plazo estimado de 7 días laborables.</li><li>Para los centros de Canarias, los gastos de Aduana y Cabildo (40 € por envío) corren a cargo del cliente.</li></ul></div></div>
+<div class="sticky grid"><div class="card bag"><div class="row"><h3>Tu pedido</h3><span class="sp"></span><span class="chip">${n}</span></div>${n?`<ul>${Object.entries(S.cart).filter(x=>x[1]).map(([k,v])=>`<li><span>${k}</span><span class="n"><b>×${v}</b></span></li>`).join('')}</ul><div class="tot b"><span>Coste</span><span>${eur(0)}</span></div><button class="btn p" style="width:100%;margin-top:12px" data-a="order">Hacer pedido</button>`:'<p class="mute sm" style="padding:16px 0">Suma unidades con + en cada material.</p>'}</div>
+<div class="card"><h3>Últimos pedidos</h3>${ORDERS.map(o=>`<div class="item"><span><b>${o[0]}</b> · ${o[1]}<br><span class="xs mute">${o[3]}</span></span><span class="chip c-ok">${o[2]}</span></div>`).join('')}</div></div></div>`}
+
+/* ================== CATÁLOGO ================== */
+function vCat(){return `<h1>Catálogo de pruebas</h1><div class="grid g2" style="margin:18px 0"><div class="card row">${ic('book')}<span class="sp"><b>Catálogo de pruebas 2026</b><br><span class="sm mute">PDF · actualizado en noviembre</span></span><button class="btn p" data-a="pdf" data-n="Catálogo 2026">${ic('dl')} Descargar</button></div>
+<div class="card"><b>Fichas de actualización del catálogo</b><p class="sm mute">Sube o consulta fichas en PDF.</p><input type="file" id="fichas" accept="application/pdf" multiple style="margin-top:8px"><div id="flist" class="sm" style="margin-top:8px">• Ficha_PanelRespiratorioFelino.pdf · 25/11/2026</div></div></div>
+<h2 style="margin-bottom:12px">Buscador de pruebas</h2><div class="picker" style="grid-template-columns:200px minmax(0,1fr)">${grpNav()}<div class="card" style="padding:16px"><input type="search" id="tq" placeholder="Busca por nombre o código" value="${esc(S.q)}" aria-label="Buscar prueba"><ul class="tl" id="res" style="margin-top:6px">${testList(false)}</ul></div></div>`}
+
+/* ================== CUENTA ================== */
+const TABS=[['alta','Iniciar alta'],['equipo','Mi equipo técnico'],['delegada','Mi delegada'],['docs','Mis documentos'],['ayuda','Ayuda'],['facturas','Mis facturas']];
+function vCuenta(){return `<div class="row"><span class="av" style="width:56px;height:56px">${ic('user')}</span><div><h1>Mi cuenta</h1><p class="mute">${CLINIC.name} · ${CLINIC.city}</p></div></div>
+<div class="tabs">${TABS.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-go="cuenta:${t[0]}">${t[1]}</button>`).join('')}</div>${({alta:tAlta,equipo:tEq,delegada:tDel,docs:tDocs,ayuda:tAy,facturas:tFac})[S.tab]()}`}
+function tAlta(){return `<div class="layout2"><form class="card grid" id="fAlta" novalidate><h2>Cuestionario de alta</h2><p class="sm mute">Los datos llegan a codificación e infoveterinaria, y avisamos a tu delegada de zona.</p>
+<div class="fg">${['Razón social','CIF','Dirección','Código postal','Teléfono','Email de facturación','Veterinario/a responsable','Nº de colegiado/a'].map((l,i)=>`<div class="fld ${i<3?'r':''}"><label class="f ${i<3?'req':''}">${l}</label><input type="text" ${i===0?`value="${CLINIC.name} SL"`:''}></div>`).join('')}</div>
+<h3 style="margin-top:8px">Domiciliación bancaria (SEPA)</h3><div class="fg"><div class="fld r"><label class="f req">IBAN</label><input type="text" placeholder="ES00 0000 0000 0000 0000 0000"></div><div class="fld r"><label class="f req">Titular</label><input type="text"></div></div>
+<label class="f" style="margin-top:6px">Firma</label><canvas id="sig" height="120" style="width:100%;border:1px dashed var(--line);border-radius:12px;background:var(--soft);touch-action:none"></canvas><div class="row"><span class="xs mute">Firma con el ratón o el dedo.</span><span class="sp"></span><button type="button" class="btn s g" data-a="sigclr">Borrar firma</button></div>
+<label class="chk"><input type="checkbox" required> Autorizo la domiciliación SEPA.</label><label class="chk"><input type="checkbox" required> Acepto la política de protección de datos (LOPD).</label>
+<div><label class="f">Adjuntar documentación <span class="opt">· opcional</span></label><input type="file" multiple></div>
+<button class="btn p" type="submit">Enviar solicitud de alta</button></form>
+<div class="card"><h3>Estado del alta</h3>${[['Registro en el portal',1],['Validación de la delegada',S.limited?0:1],['Cuestionario y SEPA',S.limited?0:1],['Acceso completo',S.limited?0:1]].map(s=>`<div class="item"><span>${s[0]}</span><span class="chip ${s[1]?'c-ok':'c-w'}">${s[1]?'Hecho':'Pendiente'}</span></div>`).join('')}</div></div>`}
+function tEq(){return `<div class="grid g3">${TECH.map(t=>`<div class="card"><span class="av">${t[0].split(' ')[1][0]}</span><h3 style="margin-top:10px">${t[0]}</h3><p class="sm mute">${t[1]}</p><p class="sm">veterinaria@… · ext. 2${TECH.indexOf(t)+1}0</p><div class="row" style="margin-top:10px"><button class="btn s" data-a="mailT" data-t="${t[0]}">${ic('mail')} Email</button><button class="btn s p" data-a="consult" data-n="" data-t="${t[0]}">${ic('cal')} Agendar cita</button></div></div>`).join('')}</div>
+<div class="card" style="margin-top:16px"><h3>Documentos compartidos por el equipo técnico</h3>${['Guía de toma de muestras para citología.pdf','Protocolo de envío de biopsias.pdf','Interpretación del hemograma felino.pdf'].map(d=>`<div class="item"><span>${ic('file')} ${d}</span><button class="btn s" data-a="pdf" data-n="${d}">${ic('dl')}</button></div>`).join('')}</div>`}
+function tDel(){return `<div class="layout2"><div class="card"><div class="row"><span class="av" style="width:64px;height:64px;font-size:24px">LM</span><div><h2>Laura Martí</h2><p class="mute">Delegada de zona · Barcelona ciudad</p></div></div>
+<p style="margin-top:14px">${ic('phone')} 600 000 111 · ${ic('mail')} lmarti@… <span class="xs mute">(datos de ejemplo)</span></p>
+<div class="row" style="margin-top:14px"><button class="btn" data-a="mailT" data-t="Laura Martí">${ic('mail')} Email</button><button class="btn" data-a="wa">${ic('chat')} WhatsApp</button><button class="btn p" data-a="citaDel">${ic('cal')} Agendar cita</button></div></div>
+<div class="card"><h3>Documentos compartidos</h3>${['Condiciones comerciales 2026.pdf','Promoción perfiles geriátricos.pdf'].map(d=>`<div class="item"><span>${ic('file')} ${d}</span><button class="btn s" data-a="pdf" data-n="${d}">${ic('dl')}</button></div>`).join('')}</div></div>`}
+function tDocs(){const grp=[['Técnicos',['Guía de toma de muestras.pdf','Tabla de contenedores y volúmenes.pdf']],['Comerciales',['Tarifa veterinaria 2026.pdf','Condiciones comerciales 2026.pdf']],['Informes',PET.filter(p=>p.st==='fin').slice(0,3).map(p=>'Informe '+p.num+' · '+A(p.aid).nombre+'.pdf')]];
+return `<div class="lock" style="background:var(--acc2)">${ic('file')}<span class="sp"><b>Documentos pendientes:</b> mandato SEPA y aceptación LOPD.</span><button class="btn s" data-go="cuenta:alta">Completar</button></div>
+<div class="grid g3">${grp.map(([g,l])=>`<div class="card"><div class="row"><h3>${g}</h3><span class="sp"></span>${g==='Informes'?`<button class="btn s p" data-a="aiDoc">${ic('spark')} Ayuda IA</button>`:''}</div>${l.map(d=>`<div class="item"><span class="sm">${d}</span><button class="btn s" data-a="pdf" data-n="${d}" aria-label="Descargar">${ic('dl')}</button></div>`).join('')}</div>`).join('')}</div>`}
+function tAy(){return `<div class="layout2"><div class="card"><h2>Dudas frecuentes</h2><input type="search" id="faqq" placeholder="Buscar en la ayuda" style="margin:12px 0" aria-label="Buscar en la ayuda"><div id="faqs">${[...FAQS,'Condiciones comerciales','Plazos de entrega','Cómo solicitar pruebas','Recogida de muestras','Imprimir albarán','Solicitar ampliaciones','Solicitar cambios','Pedir material'].map((f,i)=>`<details class="faq" data-t="${f.toLowerCase()}"><summary>${f}</summary><p class="sm mute">Contenido de ejemplo: aquí irán textos, documentos y vídeos que el laboratorio sube y mantiene.${i===0?' <a href="#inicio" onclick="return false">Ver vídeo de toma de muestras</a>':''}</p></details>`).join('')}</div></div>
+<form class="card grid" id="fPw"><h3>Mis claves · cambiar contraseña</h3><div><label class="f">Contraseña actual</label><input type="password"></div><div><label class="f">Nueva contraseña</label><input type="password"></div><div><label class="f">Repetir nueva contraseña</label><input type="password"></div><button class="btn p" type="submit">Guardar</button></form></div>`}
+function tFac(){const tot=9842.05,tiers=[[0,0],[6000,2],[12000,4],[24000,6]];const cur=tiers.filter(t=>tot>=t[0]).at(-1),nx=tiers.find(t=>t[0]>tot);
+return `<div class="grid g3"><div class="card"><span class="mute sm">Total facturado en 2026</span><div style="font-size:clamp(30px,5vw,44px);font-weight:800;font-variant-numeric:tabular-nums">${eur(tot)}</div></div>
+<div class="card"><span class="mute sm">Rappel asociado</span><div style="font-size:44px;font-weight:800">${cur[1]} %</div><div class="meter"><i style="width:${(tot/nx[0]*100).toFixed(0)}%"></i></div><p class="xs mute" style="margin-top:6px">Te faltan ${eur(nx[0]-tot)} para el ${nx[1]} %. Tramos de ejemplo.</p></div>
+<div class="card"><span class="mute sm">Acceso</span><p><b>Todas tus facturas</b>, sin pedir acceso ni firmar documentos. Hoy el portal solo muestra las 3 últimas.</p></div></div>
+<div class="card scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Factura</th><th>Periodo</th><th class="n">Importe</th><th></th></tr></thead><tbody>${INVOICES.map((f,i)=>{const[p,a]=f.split('|');return `<tr><td>FV-26-${String(1180-i*7)}</td><td>${p}</td><td class="n">${a} €</td><td class="n"><button class="btn s" data-a="pdf" data-n="FV-26-${1180-i*7}">${ic('dl')} PDF</button></td></tr>`}).join('')}</tbody></table></div>`}
+function vCom(){return `<h1>Comunicados</h1><div class="grid" style="margin-top:18px">${NEWS.map(n=>`<div class="card row" style="${n[0]?'border-color:var(--acc)':''}">${n[0]?'<span class="chip c-a">Urgente</span>':'<span class="chip">Novedad</span>'}<span class="sp">${n[1]}</span><span class="xs mute">${n[2]}</span></div>`).join('')}</div>`}
+
+/* ================== CHAT IA ================== */
+function chatHtml(){return `<div class="ch">${ic('spark')}<span><b>Asistente Echevarne</b><br><span class="xs" style="opacity:.8">${S.chatCtx?'Ayuda IA · '+esc(S.chatCtx):'Respuestas simuladas en el prototipo'}</span></span><button data-a="chat" aria-label="Cerrar">${ic('x')}</button></div>
+<div class="msgs" id="msgs">${(S.msgs.length?S.msgs:[[0,S.chatCtx?`Pregúntame sobre el informe. Por ejemplo: ¿qué valores salen fuera de rango?`:'Hola. Puedo ayudarte con plazos, precios, muestras a enviar o a encontrar cualquier función del portal.']]).map(m=>`<div class="msg ${m[0]?'me':''}">${esc(m[1])}</div>`).join('')}</div>
+<div class="sug">${(S.chatCtx?['¿Qué sale fuera de rango?','Explícalo para el propietario','¿Qué prueba recomendarías ahora?']:['¿Plazo de una PCR Leishmania?','¿Qué muestra para un perfil renal?','¿Cómo cancelo una recogida?']).map(s=>`<button data-a="ask" data-q="${s}">${s}</button>`).join('')}</div>
+<form id="fChat"><input type="text" id="cq" placeholder="Escribe tu pregunta" aria-label="Pregunta" autocomplete="off"><button class="btn p" type="submit" aria-label="Enviar">${ic('next')}</button></form>`}
+function reply(q){q=q.toLowerCase();if(S.chatCtx){if(q.includes('rango'))return 'En este informe, la urea (78 mg/dl) y la creatinina (2,1 mg/dl) están por encima del rango de referencia. El resto del perfil está dentro de valores normales.';if(q.includes('propietario'))return 'Resumen para el propietario: los riñones de Luna muestran signos de que trabajan algo forzados. No es urgente, pero conviene repetir la analítica y revisar la dieta con su veterinario.';return 'Con estos valores, se suele valorar un urianálisis completo (U110) con ratio proteína/creatinina. Si quieres, puedes pedirlo como ampliación desde Resultados.'}
+const t=TESTS.find(t=>q.includes(t.name.toLowerCase().split(' (')[0].split(' · ')[0].toLowerCase())||q.includes(t.code.toLowerCase())||(q.includes('leishmania')&&t.code==='P060')||(q.includes('renal')&&t.code==='C015'));
+if(t)return `${t.name} (${t.code}): muestra ${t.cont}, plazo de ${t.days} días laborables, precio con tu descuento ${eur(t.price*(1-CLINIC.dto/100))}.`;
+if(q.includes('recogida'))return 'Ve a Recogida de muestras → Mis recogidas y pulsa Cancelar. Ya no hace falta llamar al centro; recibirás un email de confirmación.';
+if(q.includes('ampli')||q.includes('cambi'))return 'Desde Resultados, en la fila de la petición, pulsa “Cambio / ampliación”. Recepción de Muestras lo confirma por email.';
+if(q.includes('material'))return 'Tienes un pedido de material gratuito al mes. Los adicionales cuestan 20 € de gestión.';
+return 'En el portal real esta respuesta vendría del asistente IA conectado al catálogo y a tus peticiones. Prueba a preguntar por una prueba, una recogida o una ampliación.'}
+function ask(q){if(!q.trim())return;S.msgs.push([1,q],[0,reply(q)]);$('#chat').innerHTML=chatHtml();const m=$('#msgs');m.scrollTop=m.scrollHeight;$('#cq').focus()}
+
+/* ================== MODALES ================== */
+function mContact(pre){modal(`<h2>Contacto</h2><div class="grid g2" style="margin:14px 0"><div class="tel">${ic('phone')}<span><span class="xs mute">Veterinaria · L–V 8–20 h, S 9–13 h</span><br><b>900 100 200</b></span></div><div class="tel">${ic('phone')}<span><span class="xs mute">Anatomía patológica · L–V 9–17 h</span><br><b>900 100 201</b></span></div></div>
+<form id="fMail" class="grid"><div class="fg"><div><label class="f">Para</label><select><option>veterinaria</option><option>infoveterinaria</option><option>facturación</option><option>${pre?.to||'equipo técnico'}</option></select></div><div><label class="f">Nº de petición</label><select><option value="">Sin petición</option>${PET.map(p=>`<option>${p.num}</option>`).join('')}</select></div></div>
+<div><label class="f">Tema</label><input type="text" value="${esc(pre?.tema||'')}"></div><div><label class="f">Mensaje</label><textarea></textarea></div><button class="btn p" type="submit">${ic('mail')} Abrir en mi correo</button><p class="xs mute">El email se abre desde tu propio correo con el nº de petición y el tema ya rellenados.</p></form>`)}
+function mConsult(n,t){modal(`<h2>Agendar consulta técnica</h2><p class="mute sm">Dentro del horario reservado por el equipo técnico.</p><form id="fCons" class="grid" style="margin-top:14px">
+<div class="fg"><div><label class="f">Asunto</label><input type="text" placeholder="p. ej. interpretación de citología"></div><div><label class="f">Nº de petición</label><select><option value="">Sin petición</option>${PET.map(p=>`<option ${p.num===n?'selected':''}>${p.num}</option>`).join('')}</select></div></div>
+<div><label class="f">Técnico</label><div class="radio"><label><input type="radio" name="tec" ${t?'':'checked'}>Cualquiera</label>${TECH.map(x=>`<label><input type="radio" name="tec" ${t===x[0]?'checked':''}>${x[0]}</label>`).join('')}</div></div>
+<div><label class="f">Modalidad</label><div class="radio"><label><input type="radio" name="mod" checked>Teléfono</label><label><input type="radio" name="mod">Videollamada</label></div></div>
+<div><label class="f">Tramo horario</label><div class="slots" id="cslots">${['Hoy 16:00','Hoy 16:30','Mañana 10:00','Mañana 10:30','Mañana 12:00','Vie 9:30'].map((s,i)=>`<button type="button" data-a="cslot" ${i===1?'disabled':''}>${s}</button>`).join('')}</div></div>
+<button class="btn p" type="submit">${ic('cal')} Reservar</button></form>`)}
+function mCita(){modal(`<h2>Cita con tu delegada</h2><form id="fCons" class="grid" style="margin-top:14px"><div><label class="f">Tema</label><select><option>Condiciones comerciales</option><option>Alta o cambios de cuenta</option><option>Formación</option><option>Otro</option></select></div>
+<div><label class="f">Modalidad</label><div class="radio"><label><input type="radio" name="m" checked>Teléfono</label><label><input type="radio" name="m">Videollamada</label><label><input type="radio" name="m">Presencial</label></div><p class="xs mute">Presencial solo para poblaciones limítrofes.</p></div>
+<div><label class="f">Tramo horario</label><div class="slots">${['Jue 10:00','Jue 12:30','Vie 9:00','Lun 11:00'].map(s=>`<button type="button" data-a="cslot">${s}</button>`).join('')}</div></div><button class="btn p" type="submit">Reservar</button></form>`)}
+function mChange(n){const p=pet(n);const recv=p.st!=='pend';modal(`<h2>Cambio o ampliación · ${n}</h2><p class="sm mute">${A(p.aid).nombre} · ${p.tests.map(c=>T(c).name).join(', ')}</p>
+<div class="soft sm" style="margin:12px 0">${recv?'Muestra recepcionada en el laboratorio.':'La muestra aún no ha llegado al laboratorio (va de camino). Puedes pedir cambios igualmente.'}</div>
+<form id="fChg" class="grid" data-n="${n}"><div class="seg" id="chgT"><button type="button" class="on" data-a="chgT" data-t="c">Solicitar cambio</button><button type="button" data-a="chgT" data-t="a">Solicitar ampliación</button></div>
+<div id="chgB"><label class="f">Describe el cambio</label><textarea placeholder="p. ej. cambiar el perfil hepático por perfil renal"></textarea><p class="xs mute">Los cambios o cancelaciones son posibles si el aviso es anterior al procesado de la muestra.</p></div>
+<label class="chk"><input type="checkbox"> Marcar como urgente</label><button class="btn p" type="submit">Enviar a Recepción de Muestras</button><p class="xs mute">Recepción confirmará si es posible y te llegará un email de confirmación o cancelación.</p></form>`)}
+function mView(n){const p=pet(n),a=A(p.aid);const rows=p.tests.flatMap(c=>c==='C010'||c==='C015'?[['Urea','78 mg/dl','20–55',1],['Creatinina','2,1 mg/dl','0,5–1,5',1],['Glucosa','96 mg/dl','70–120',0],['ALT','42 U/l','10–100',0]]:[[T(c).name,'Ver informe adjunto','—',0]]);
+modal(`<div class="row"><div><p class="mute sm">${n} · ${p.date}</p><h2>Informe de ${a.nombre}</h2></div><span class="sp"></span><button class="btn s p" data-a="aiRep" data-n="${n}">${ic('spark')} Ayuda IA</button><button class="btn s" data-a="pdf" data-n="${n}">${ic('dl')} PDF</button></div>
+<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Parámetro</th><th class="n">Resultado</th><th class="n">Referencia</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td class="n" style="${r[3]?'color:var(--acc);font-weight:700':''}">${r[1]}${r[3]?' ↑':''}</td><td class="n mute">${r[2]}</td></tr>`).join('')}</tbody></table></div>
+<div class="soft" style="margin-top:14px"><div class="row"><b>Historia clínica aportada por la clínica</b><span class="sp"></span><span class="chip c-ok">Validada por Echevarne</span></div><p class="sm">Poliuria y polidipsia de 3 semanas. Pérdida de peso leve. Sin tratamientos en curso.</p><button class="btn s g" data-a="editHist">${ic('edit')} Editar (requiere nueva validación)</button></div>
+<p class="xs mute" style="margin-top:10px">Imágenes en el informe: fase futura, fuera de presupuesto.</p>`,1)}
+function mRecAsk(fromHome){const r=RECOG.find(r=>r.st==='Solicitada');modal(`<div class="ok-ic" style="background:var(--warn2);color:var(--warn)">${ic('truck')}</div><h2>Hoy ya se ha solicitado una recogida a las ${r.hora}</h2>
+<p class="mute" style="margin:8px 0 16px">${fromHome?'¿Quieres ver esa recogida o solicitar una nueva?':'¿Quieres añadir esta petición a esa recogida o solicitar una recogida nueva?'}</p>
+${fromHome?`<div class="row"><button class="btn p" data-a="recGo" data-t="hist">Ver mis recogidas</button><button class="btn" data-a="recGo" data-t="sol">Solicitar otra</button></div>`:
+`<label class="chk" style="margin-bottom:14px"><input type="checkbox" id="urgAdd" ${S.rc.urgAdd?'checked':''}> Esta petición es urgente (aunque la recogida original no lo sea)</label><div class="row"><button class="btn p" data-a="recCh" data-c="add">Añadir a la recogida de las ${r.hora}</button><button class="btn" data-a="recCh" data-c="new">Solicitar una nueva</button></div>`}`)}
+function mSearch(){modal(`<h2>Buscador</h2><input type="search" id="gq" placeholder="Busca peticiones, animales, pruebas o secciones" style="margin-top:14px" aria-label="Buscar"><div id="gres" style="margin-top:12px"></div>`);setTimeout(()=>$('#gq').focus(),30);gsearch('')}
+function gsearch(q){q=q.toLowerCase();const pages=[['Nueva petición','nueva-peticion'],['Recogida de muestras','recogidas'],['Imprimir albarán','albaranes'],['Resultados','resultados'],['Pedido de material','material'],['Catálogo','catalogo'],['Mis facturas','cuenta:facturas'],['Ayuda y FAQs','cuenta:ayuda'],['Mi delegada','cuenta:delegada']];
+const r=[...pages.filter(p=>!q||p[0].toLowerCase().includes(q)).map(p=>[`${ic('grid')} ${p[0]}`,p[1]]),...(q?PET.filter(p=>(p.num+A(p.aid).nombre+A(p.aid).prop).toLowerCase().includes(q)).map(p=>[`${ic('res')} ${p.num} · ${A(p.aid).nombre} (${A(p.aid).prop})`,'resultados']):[]),...(q?TESTS.filter(t=>(t.name+t.code).toLowerCase().includes(q)).map(t=>[`${ic('book')} ${t.code} · ${t.name}`,'catalogo']):[])].slice(0,10);
+$('#gres').innerHTML=r.map(x=>`<button class="ac" style="min-height:48px;margin-bottom:6px" data-go="${x[1]}">${x[0]}</button>`).join('')||'<p class="mute">Sin resultados.</p>'}
+const ok=(t,b,btns)=>modal(`<div class="ok-ic">${ic('check')}</div><h2>${t}</h2><p class="mute" style="margin:8px 0 18px">${b}</p><div class="row">${btns||'<button class="btn p" data-a="close">Entendido</button>'}</div>`);
+
+/* ================== ROUTER ================== */
+const RESTR=['nueva-peticion','resultados','albaranes','material'];
+function render(){const app=$('#app');if(!S.logged){app.innerHTML=vLogin();return}
+let h=(location.hash.slice(1)||'inicio');if(h.startsWith('cuenta-')){S.tab=h.slice(7);h='cuenta'}
+const V={inicio:vInicio,'nueva-peticion':vPet,recogidas:vRec,albaranes:vAlb,resultados:vRes,material:vMat,catalogo:vCat,cuenta:vCuenta,comunicados:vCom};
+if(!V[h])h='inicio';
+if(S.limited&&RESTR.includes(h)){app.innerHTML=shell(`<div class="card" style="text-align:center;padding:48px 20px"><h2>Disponible cuando se valide tu alta</h2><p class="mute">Tu delegada de zona ya tiene tu solicitud.</p><button class="btn p" style="margin-top:14px" data-go="cuenta:alta">Iniciar alta</button></div>`,h);return}
+app.innerHTML=shell(V[h](),h);if(h==='cuenta'&&S.tab==='alta')sig();}
+function go(t){close();if(t!=='#chat'&&S.chat){S.chat=false;S.chatCtx='';S.msgs=[]}document.querySelectorAll('.cat.open').forEach(c=>c.classList.remove('open'));
+if(t==='#contact')return mContact();if(t==='#search')return mSearch();if(t==='#phones')return mContact();if(t==='#chat'){S.chat=true;S.chatCtx='';S.msgs=[];$('#chat').outerHTML=`<div class="chat show" id="chat">${chatHtml()}</div>`;return}
+if(t==='#logout'){S.logged=false;location.hash='';return render()}
+if(t.startsWith('cuenta:')){S.tab=t.slice(7);t='cuenta-'+S.tab}
+if(location.hash.slice(1)===t)render();else location.hash=t;window.scrollTo(0,0)}
+addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+
+/* ================== VALIDACIÓN PETICIÓN ================== */
+function valid1(){if(S.mode==='exist'){if(!S.sel){toast('Selecciona un animal o crea uno nuevo.');return false}return true}
+let okk=true;['na.nombre','na.especie','na.sexo','na.castrado'].forEach(r=>{const f=document.querySelector(`[data-f="${r}"]`);const e=!get(r);if(f)f.classList.toggle('err',e);if(e)okk=false});if(!okk){toast('Completa los campos obligatorios.');document.querySelector('.fld.err')?.scrollIntoView({behavior:'smooth',block:'center'})}return okk}
+function valid2(){if(!S.bag.length){toast('Añade al menos una prueba.');return false}let okk=true;
+const R={ap:['tipo','n','tej','loc','hist'],cito:['macro','loc','portas','hist'],mo:['portas','edta','hist'],micro:['tm','loc','atb','hist']};
+new Set(S.bag.map(c=>T(c).kind).filter(Boolean)).forEach(k=>R[k].forEach(x=>{const b='forms.'+k+'.'+x;const f=document.querySelector(`[data-f="${b}"]`);const e=!get(b);if(f)f.classList.toggle('err',e);if(e)okk=false}));
+if(!okk){toast('Faltan campos obligatorios en la información clínica.');document.querySelector('.fld.err')?.scrollIntoView({behavior:'smooth',block:'center'})}return okk}
+const setStep=n=>{S.step=n;render();window.scrollTo(0,0);if(n===4&&!S.rc.asked&&RECOG.some(r=>r.st==='Solicitada')){S.rc.asked=true;mRecAsk()}};
+
+/* ================== ACCIONES ================== */
+const ACT={
+close,pw(){S.showPw=!S.showPw;render()},toreg(){S.reg=!S.reg;render()},
+forgot(){modal(`<h2>Recuperar contraseña</h2><p class="mute">Te enviaremos un enlace para crear una nueva.</p><form id="fFg" class="grid" style="margin-top:14px"><div><label class="f">Email de la clínica</label><input type="email" value="recepcion@clinicamontjuic.es"></div><button class="btn p">Enviar enlace</button><p class="xs mute">Si no lo recibes, escribe a codificación, veterinaria o infoveterinaria.</p></form>`)},
+validate(){S.limited=false;render();toast('Simulado: la delegada ha validado el alta. Acceso completo.')},
+cat(b){const c=b.closest('.cat');const o=c.classList.contains('open');document.querySelectorAll('.cat.open').forEach(x=>x.classList.remove('open'));if(!o)c.classList.add('open')},
+chat(){S.chat=!S.chat;if(!S.chat){S.chatCtx='';S.msgs=[]}$('#chat').classList.toggle('show',S.chat);$('#chat').innerHTML=chatHtml()},
+ask(b){ask(b.dataset.q)},
+recHome(){if(RECOG.some(r=>r.st==='Solicitada'))mRecAsk(true);else go('recogidas')},
+recGo(b){S.rtab=b.dataset.t;go('recogidas')},
+mode(b){S.mode=b.dataset.m;render()},pick(b){S.sel=+b.dataset.id;render()},
+tpv(){toast('Simulado: en el portal real se importarían los datos del paciente desde el software de gestión de la clínica.')},
+help(){mContact({tema:'Ayuda con una nueva petición'})},
+draft(){toast('Borrador guardado. Podrás retomarlo desde Inicio.')},
+gostep(b){setStep(+b.dataset.s)},
+prev(){setStep(S.step-1)},
+next(){if(S.step===1&&!valid1())return;if(S.step===2){if(!valid2())return;if(!S.num)S.num='VP-2612-0'+(++seq)}setStep(S.step+1)},
+smode(b){S.smode=b.dataset.m;S.q='';render()},grp(b){S.grp=b.dataset.g;const y=scrollY;render();scrollTo(0,y)},spec(b){S.na.especie=b.dataset.v;b.closest('.fld').classList.remove('err');b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))},dates(){S.dates=!S.dates;render()},prices(){S.prices=!S.prices;render()},
+add(b){S.bag.push(b.dataset.c);const y=scrollY;render();scrollTo(0,y)},rm(b){S.bag=S.bag.filter(c=>c!==b.dataset.c);delete S.urg[b.dataset.c];const y=scrollY;render();scrollTo(0,y)},urg(b){S.urg[b.dataset.c]=b.checked},
+info(b){const t=T(b.dataset.c);modal(`<p class="mute sm">${t.code} · ${t.group}</p><h2>${t.name}</h2><table style="margin-top:12px"><tbody>${[['Muestra y contenedor',t.cont],['Plazo',t.days+' días laborables'],['Tarifa veterinaria',eur(t.price)],['Con tu descuento',eur(t.price*(1-CLINIC.dto/100))],['Conservación','Refrigerada (2–8 °C) · dato de ejemplo']].map(r=>`<tr><td class="mute">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table><p class="sm mute" style="margin-top:12px">Aquí irá la ficha técnica completa del catálogo.</p>`)},
+create(){const a=curA();if(S.mode==='new'){const id=ANIMALS.length+1;ANIMALS.push({...S.na,id,prop:S.na.prop||'—'});S.mode='exist';S.sel=id}
+PET.unshift({num:S.num,date:'02/12/2026',aid:S.sel,tests:[...S.bag],st:'pend',urg:Object.values(S.urg).some(Boolean),urgMap:{...S.urg},flag:''});S.created=true;
+ok('Petición creada con éxito',`Nº de petición <b>${S.num}</b>. Escríbelo en el tubo y en el sobre. Hemos enviado la información clínica al laboratorio.`,`<button class="btn p" data-a="toRec">Continuar con la recogida</button><button class="btn" data-a="toAlb">${ic('print')} Imprimir albarán ahora</button>`)},
+toRec(){close();setStep(4)},toAlb(){close();S.rc.asked=true;setStep(5)},
+askRec(){mRecAsk()},
+recCh(b){S.rc.choice=b.dataset.c;S.rc.urgAdd=$('#urgAdd')?.checked;close();render()},
+tipo(b){S.rc.tipo=b.value;render()},day(b){S.rc.day=+b.dataset.i;S.rc.slot='';render()},slot(b){S.rc.slot=b.dataset.s;render()},rcurg(b){S.rc.urg=b.checked},
+hours(){toast('Simulado: consulta enviada a infoveterinaria. Te responderán con los horarios actualizados.')},
+confRec(){const p=pet(S.num);if(S.rc.choice==='add'){const r=RECOG.find(r=>r.st==='Solicitada');r.pets.push(S.num);if(S.rc.urgAdd){r.urg=true;p.urg=true}p.envio='Recogida de hoy '+r.hora}
+else{if(S.rc.tipo!=='Entrega en delegación'&&!S.rc.slot)return toast('Elige una franja horaria.');p.envio=S.rc.tipo+(S.rc.slot?' · '+S.rc.slot:'');RECOG.unshift({id:Date.now(),date:nextDays()[S.rc.day].toLocaleDateString('es-ES'),hora:S.rc.slot||'—',tipo:S.rc.tipo,st:'Solicitada',pets:[S.num],urg:!!S.rc.urg})}
+toast('Recogida confirmada. Te hemos enviado un email.');setStep(5)},
+print(){toast('En el portal real se abre el diálogo de impresión del navegador.')},
+pdf(b){toast('Simulado: descarga de “'+b.dataset.n+'” en PDF.')},
+ricard(){ok('Albarán de mensajería generado','Integración con Ricard: el albarán de mensajería se imprime junto al de envío. Pendiente de confirmar los datos que exige la mensajería.')},
+finish(){Object.assign(S,D());go('resultados');toast('Petición enviada. Puedes seguir su estado en Resultados.')},
+rtab(b){S.rtab=b.dataset.t;render()},
+reqRec(){if(S.rc.tipo!=='Entrega en delegación'&&!S.rc.slot)return toast('Elige una franja horaria.');RECOG.unshift({id:Date.now(),date:nextDays()[S.rc.day].toLocaleDateString('es-ES'),hora:S.rc.slot||'—',tipo:S.rc.tipo,st:'Solicitada',pets:['Sin asignar'],urg:!!S.rc.urg});S.rtab='hist';S.rc.slot='';render();ok('Recogida solicitada','Te hemos enviado un email de confirmación. Puedes cancelarla desde aquí sin llamar al centro.')},
+cancRec(b){modal(`<h2>¿Cancelar esta recogida?</h2><p class="mute" style="margin:8px 0 18px">Avisaremos al centro y recibirás un email de confirmación.</p><div class="row"><button class="btn a" data-a="cancRecOk" data-id="${b.dataset.id}">Sí, cancelar recogida</button><button class="btn" data-a="close">No</button></div>`)},
+cancRecOk(b){RECOG.find(r=>r.id==b.dataset.id).st='Cancelada';close();render();toast('Recogida cancelada. Te hemos enviado un email.')},
+reprint(b){const p=pet(b.dataset.n);modal(`<h2>Albarán ${p.num}</h2><div style="margin:14px 0;overflow:auto">${albaran(p.num,p)}</div><div class="row"><button class="btn p" data-a="print">${ic('print')} Imprimir</button><button class="btn" data-a="pdf" data-n="${p.num}">${ic('dl')} Descargar PDF</button><button class="btn" data-a="ricard">${ic('truck')} Albarán de mensajería</button></div>`,1)},
+fil(b){S.fil=b.dataset.f;if(b.dataset.go2)go(b.dataset.go2);else render()},
+view(b){mView(b.dataset.n)},change(b){mChange(b.dataset.n)},
+chgT(b){[...$('#chgT').children].forEach(x=>x.classList.toggle('on',x===b));$('#chgB').innerHTML=b.dataset.t==='c'?`<label class="f">Describe el cambio</label><textarea></textarea><p class="xs mute">Los cambios o cancelaciones son posibles si el aviso es anterior al procesado de la muestra.</p>`:`<label class="f">Pruebas a añadir</label><select multiple style="min-height:140px">${TESTS.map(t=>`<option>${t.code} · ${t.name}</option>`).join('')}</select><p class="xs mute">Las ampliaciones deben hacerse lo antes posible y siempre antes de que termine el plazo de conservación de las muestras (7 días, dato de ejemplo).</p>`},
+cancel(b){modal(`<h2>Cancelar ${b.dataset.n}</h2><p class="mute" style="margin:8px 0 18px">La muestra aún no ha llegado. Recepción de Muestras confirmará la cancelación y te llegará un email.</p><div class="row"><button class="btn a" data-a="cancelOk" data-n="${b.dataset.n}">Solicitar cancelación</button><button class="btn" data-a="close">Volver</button></div>`)},
+cancelOk(b){pet(b.dataset.n).flag='Cancelación pendiente de confirmar';close();render();toast('Solicitud enviada a Recepción de Muestras.')},
+consult(b){mConsult(b.dataset.n,b.dataset.t)},cslot(b){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))},
+citaDel(){mCita()},mailT(b){mContact({to:b.dataset.t,tema:''})},wa(){toast('Simulado: se abriría WhatsApp con tu delegada con el asunto rellenado.')},
+editHist(){toast('Simulado: el texto editado pasa a revisión de Echevarne antes de publicarse.')},
+aiRep(b){close();S.chat=true;S.chatCtx='Informe '+b.dataset.n;S.msgs=[];$('#chat').classList.add('show');$('#chat').innerHTML=chatHtml()},
+aiDoc(){S.chat=true;S.chatCtx='Mis informes';S.msgs=[];$('#chat').classList.add('show');$('#chat').innerHTML=chatHtml()},
+q(b){const k=b.dataset.k;S.cart[k]=Math.max(0,(S.cart[k]||0)+ +b.dataset.d);render()},
+order(){const low=Object.entries(MAT).flatMap(([d,i])=>i).filter(([n,s])=>!s&&S.cart[n]).map(x=>x[0]);ORDERS.unshift(['MAT-1203','02/12/2026','En preparación',Object.entries(S.cart).filter(x=>x[1]).map(([k,v])=>k.split(' (')[0]+' ×'+v).join(', ')]);S.cart={};render();
+ok('Pedido realizado con éxito','Te hemos enviado un email de confirmación. Entrega estimada en 7 días laborables.'+(low.length?`<br><br><span style="color:var(--warn)"><b>Aviso de stock:</b> ${low.join(', ')} llegará en un segundo envío hacia el 14/12/2026.</span>`:''))},
+toBag(){document.querySelector('.bagc')?.scrollIntoView({behavior:'smooth',block:'start'})},sigclr(){const c=$('#sig');c.getContext('2d').clearRect(0,0,c.width,c.height)}};
+
+document.addEventListener('click',e=>{document.querySelectorAll('details.menu[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.mm button'))d.open=false});const g=e.target.closest('[data-go]');if(g){e.preventDefault();return go(g.dataset.go)}
+const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a]){if(b.tagName!=='INPUT')e.preventDefault();ACT[b.dataset.a](b,e);return}
+if(e.target.id==='ov')close();if(!e.target.closest('.cat'))document.querySelectorAll('.cat.open').forEach(c=>c.classList.remove('open'))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();document.querySelectorAll('.cat.open').forEach(c=>c.classList.remove('open'))}});
+document.addEventListener('input',e=>{const t=e.target;
+if(t.dataset.b){set(t.dataset.b,t.value);t.closest('.fld')?.classList.remove('err');if(t.type==='radio'&&/ant$|edta$|atb$/.test(t.dataset.b)){const y=scrollY;render();scrollTo(0,y)}return}
+if(t.id==='aq'){S.aq=t.value;$('#alist').innerHTML=alist()}
+if(t.id==='tq'){S.q=t.value;$('#res').innerHTML=testList(location.hash!=='#catalogo')}
+if(t.dataset.s){S.srch[t.dataset.s]=t.value;$('#resT').innerHTML=resRows()}
+if(t.id==='albq')$('#albT').innerHTML=albRows(t.value);
+if(t.id==='gq')gsearch(t.value);
+if(t.id==='faqq')document.querySelectorAll('#faqs details').forEach(d=>d.hidden=!d.dataset.t.includes(t.value.toLowerCase()))});
+document.addEventListener('change',e=>{const t=e.target;
+if(t.dataset.b&&t.tagName==='SELECT'){set(t.dataset.b,t.value);t.closest('.fld')?.classList.remove('err')}
+if(t.id==='photo'&&t.files[0]){const r=new FileReader();r.onload=()=>{S.photo=r.result;render()};r.readAsDataURL(t.files[0])}
+if(t.dataset.file){set(t.dataset.file,[...t.files].map(f=>f.name).join(', '));t.nextElementSibling&&(t.nextElementSibling.textContent='Adjuntado: '+get(t.dataset.file))}
+if(t.id==='fichas'){$('#flist').innerHTML+=[...t.files].map(f=>`<br>• ${esc(f.name)} · subido ahora`).join('');toast('Ficha subida. El laboratorio la revisará antes de publicarla.')}});
+document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
+if(id==='fLog'){S.logged=true;S.limited=false;location.hash='inicio';render()}
+else if(id==='fReg'){if(!$('#r5').checked)return toast('Acepta la política de privacidad para continuar.');S.logged=true;S.limited=true;S.reg=false;location.hash='inicio';render();toast('Cuenta creada. Hemos avisado a tu delegada de zona.')}
+else if(id==='fFg')ok('Revisa tu correo','Si el email está registrado, recibirás un enlace para crear una nueva contraseña.');
+else if(id==='fChat'){ask($('#cq').value);}
+else if(id==='fMail'){close();toast('Simulado: se abriría tu correo con el nº de petición y el tema rellenados.')}
+else if(id==='fCons')ok('Cita reservada','Recibirás una invitación por email con el enlace o el teléfono de contacto.');
+else if(id==='fChg'){pet(e.target.dataset.n).flag='Solicitud pendiente de Recepción';close();render();toast('Solicitud enviada a Recepción de Muestras. Te confirmaremos por email.')}
+else if(id==='fAlta'){ok('Solicitud de alta enviada','Codificación e infoveterinaria tienen tus datos y hemos avisado a tu delegada de zona.')}
+else if(id==='fPw')toast('Contraseña actualizada.')});
+function sig(){const c=$('#sig');if(!c)return;c.width=c.clientWidth;const x=c.getContext('2d');x.lineWidth=2;x.lineCap='round';x.strokeStyle=getComputedStyle(document.body).color;let d=false;
+const p=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+c.onpointerdown=e=>{d=true;x.beginPath();x.moveTo(...p(e))};c.onpointermove=e=>{if(d){x.lineTo(...p(e));x.stroke()}};c.onpointerup=c.onpointerleave=()=>d=false}
+render();
+}
+</script>
+</body>
+</html>
